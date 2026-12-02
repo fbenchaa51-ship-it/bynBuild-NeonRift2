@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Rift</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#050611;--bg2:#11142b;--line:#63f4ff;--ball:#ff48d8;--coin:#ffe27a;--ink:#f4f7ff;--panel:rgba(8,12,31,.88);box-sizing:border-box}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg1);overflow:hidden;font-family:Orbitron,system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);inset-inline:14px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:clamp(13px,3.6vw,20px);text-shadow:0 0 12px var(--line);pointer-events:none;z-index:3}
+#hud span{padding:8px 11px;border:1px solid #8deeff55;border-radius:12px;background:rgba(5,9,25,.62);backdrop-filter:blur(8px)}
+#hud .c{color:var(--coin);text-shadow:0 0 12px var(--coin);border-color:#ffe27a55}
+#health{position:fixed;top:calc(env(safe-area-inset-top,0px) + 59px);left:50%;transform:translateX(-50%);width:min(280px,65vw);z-index:3;text-align:center;pointer-events:none;text-shadow:0 0 8px #000}
+#hpLabel{font-size:10px;font-weight:800;letter-spacing:2px}
+#hpTrack{height:11px;margin-top:5px;border:1px solid #d7faff88;border-radius:20px;background:#10162c;overflow:hidden;box-shadow:0 0 14px #ff365d55}
+#hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ff315d,#ff9b4d);border-radius:20px;transition:width .15s}
+#ov{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,18px);background:radial-gradient(ellipse at 50% 35%,rgba(34,62,117,.46),transparent 58%),linear-gradient(145deg,rgba(4,7,20,.88),rgba(12,5,31,.94));text-align:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 16px);overflow:auto}
+#ov.hide{display:none}
+.brand{width:min(560px,100%);display:flex;flex-direction:column;align-items:center;gap:7px}
+.brand-mark{width:44px;height:44px;border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;color:var(--line);font-size:25px;box-shadow:0 0 28px #63f4ff66,inset 0 0 18px #63f4ff22;transform:rotate(45deg);margin-bottom:5px}
+.brand-mark::first-letter{transform:rotate(-45deg)}
+.brand-kicker,.panel-kicker{font-size:9px;letter-spacing:4px;color:#91a9d8}
+h1{margin:0;font-size:clamp(38px,11vw,70px);font-weight:800;letter-spacing:2px;color:#f4f7ff;text-shadow:0 0 22px #63f4ff55}
+h1 span{color:var(--line);text-shadow:0 0 24px var(--line),0 0 50px var(--ball)}
+.brand-line{width:110px;height:2px;background:linear-gradient(90deg,transparent,var(--line),var(--ball),transparent);box-shadow:0 0 15px var(--line);margin:5px}
+p{margin:0;max-width:38ch;line-height:1.55;font-size:clamp(11px,3vw,14px);color:#bdc9e7}
+.menu-grid{width:min(500px,100%);display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{font:800 12px Orbitron,system-ui,sans-serif;letter-spacing:1px;color:var(--ink);background:linear-gradient(145deg,rgba(24,35,69,.92),rgba(8,13,34,.94));border:1px solid #73eaff77;border-radius:14px;padding:12px 13px;min-width:0;min-height:52px;box-shadow:inset 0 0 18px #63f4ff0b,0 6px 22px #0005;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s,border-color .12s,box-shadow .12s}
+button:active{transform:scale(.97);border-color:var(--line);box-shadow:0 0 20px #63f4ff44}
+button small{display:block;font:500 9px system-ui,sans-serif;letter-spacing:.3px;color:#9caed0;margin-top:4px}
+button .btn-icon{font-size:20px;color:var(--line);min-width:22px}
+button.primary{grid-column:1/-1;min-height:62px;background:linear-gradient(100deg,#124f70,#37205c);border-color:#7ef8ff;box-shadow:0 0 25px #45dfff35,inset 0 0 20px #4ef5ff16}
+button.secondary{border-color:#b68cff88}
+button.z{border-color:var(--ball);box-shadow:0 0 16px #ff48d855,inset 0 0 12px rgba(255,61,242,.12)}
+.home-stats{display:flex;gap:10px;width:min(500px,100%)}
+.home-stats span{flex:1;border:1px solid #8198ce44;border-radius:10px;padding:8px;background:#080d20aa;font-size:8px;letter-spacing:1px;color:#94a6ca}
+.home-stats b{display:block;color:var(--coin);font-size:15px;margin-top:4px}
+.footer-tag{font-size:8px;letter-spacing:3px;color:#65769b}
+#difficulty{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at center,#15264a,#050611 72%);padding:24px;text-align:center}
+#difficulty.hide{display:none}
+#difficulty button{width:min(340px,90vw);min-height:60px;flex-direction:column;gap:3px}
+#difficulty button small{font-size:10px}
+#qt{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;z-index:5;min-width:0;padding:9px 13px;font-size:10px;min-height:0;background:#10162ccc}
+#tb,#rd,#pulse,#sk button{z-index:3;backdrop-filter:blur(8px);background:rgba(8,13,32,.82);border-radius:16px;min-height:44px}
+#tb{border-color:var(--coin)!important;color:var(--coin)}
+#rd{border-color:#b68cff!important;color:#d2bdff}
+#pulse{border-color:#63ffd2!important;color:#63ffd2}
+#sk{z-index:3}
+#toast{z-index:30!important;backdrop-filter:blur(10px);border-color:var(--line)!important;background:rgba(5,10,25,.94)!important;box-shadow:0 0 24px #63f4ff44}
+#quitConfirm{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(2,4,16,.88);backdrop-filter:blur(8px);text-align:center}
+#quitConfirm.hide{display:none}
+.quit-card{width:min(390px,100%);padding:24px 20px;border:1px solid #63f4ff99;border-radius:20px;background:linear-gradient(145deg,#111d3b,#090d22);box-shadow:0 0 34px #63f4ff33}
+.quit-card h2{margin:0 0 12px;font-size:clamp(20px,6vw,27px);color:#fff;text-shadow:0 0 14px #63f4ff77}
+.quit-card p{margin:0 auto 20px;color:#bdc9e7;font:13px/1.5 system-ui,sans-serif}
+.quit-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quit-actions #quitYes{border-color:#ff5477;color:#ffdce4;background:linear-gradient(145deg,#52182d,#211024)}
+.quit-actions #quitNo{border-color:#63ffd2;color:#caffef;background:linear-gradient(145deg,#12443e,#102332)}
+#authSuccess{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(2,8,18,.62);backdrop-filter:blur(7px);pointer-events:none;text-align:center}
+#authSuccess.show{display:flex;animation:successFade .22s ease-out}
+#authSuccess .success-check{width:88px;height:88px;border:3px solid #42ff9b;border-radius:50%;display:grid;place-items:center;color:#42ff9b;font:800 54px system-ui,sans-serif;text-shadow:0 0 18px #42ff9b;box-shadow:0 0 35px #42ff9b66,inset 0 0 22px #42ff9b22;animation:successPop .28s cubic-bezier(.2,.9,.3,1.3)}
+#authSuccess .success-label{font-size:clamp(13px,4vw,18px);font-weight:800;letter-spacing:2px;color:#aaffd0;text-shadow:0 0 14px #42ff9b}
+@keyframes successPop{from{transform:scale(.45);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes successFade{from{opacity:0}to{opacity:1}}
+#ach,#shop{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:12px;background:radial-gradient(ellipse at top,#152449,#050611 70%);padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);overflow:auto}
+#ach.hide,#shop.hide{display:none}
+#il{display:flex;flex-direction:column;gap:10px;width:100%;align-items:center}
+.it{display:flex;justify-content:space-between;align-items:center;gap:12px;width:min(480px,100%);border:1px solid #74eaff55;border-radius:14px;padding:12px 14px;text-align:left;background:linear-gradient(120deg,#101b36dd,#0b1027dd);box-shadow:inset 0 0 18px #63f4ff08}
+.it b{display:block;font-size:13px;color:var(--coin);margin-bottom:4px}
+.it span{font:12px system-ui,sans-serif;opacity:.85}
+.it button{min-width:95px;padding:8px 12px;font-size:10px}
+#sw{color:var(--coin)}
+button:disabled{opacity:.42;filter:grayscale(.7)}
+button:focus-visible{outline:3px solid var(--coin);outline-offset:3px}
+#settingsPanel{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 18px);background:radial-gradient(ellipse at top,#17284f,#050611 75%);overflow:auto;text-align:center}
+#settingsPanel.hide{display:none}
+.settings-card{width:min(440px,100%);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #73eaff55;border-radius:13px;background:linear-gradient(120deg,#101b36dd,#0b1027dd);text-align:left}
+.settings-card label{font-size:12px;font-weight:800;letter-spacing:.5px}
+.settings-card small{display:block;color:#9caed0;font:11px system-ui,sans-serif;margin-top:4px}
+.settings-card input[type=checkbox]{width:22px;height:22px;accent-color:#63f4ff}
+.settings-card select{max-width:48%;padding:9px 10px;border:1px solid #63f4ff88;border-radius:9px;background:#10162c;color:#fff;font:12px system-ui,sans-serif}
+.settings-actions{width:min(440px,100%);display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.settings-actions button{min-height:46px}
+@media(max-height:700px){#ov{gap:8px}.brand-mark{width:32px;height:32px;font-size:18px}.brand-kicker{font-size:8px}.menu-grid{gap:6px}button{min-height:44px;padding:8px}.home-stats span{padding:5px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="sc">0 m</span><span id="lv">LV 1</span><span class="c" id="co">● 0</span></div>
+<div id="health"><span id="hpLabel">HP 100</span><div id="hpTrack"><div id="hpFill"></div></div></div>
+<button id="tb" style="display:none;position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);min-width:0;padding:10px 20px;font-size:16px;border-color:var(--coin);box-shadow:0 0 16px var(--coin)">Turbo 0%</button>
+<button id="rd" style="display:none;position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);min-width:0;padding:10px 16px;font-size:14px;border-color:#9b7bff;box-shadow:0 0 16px #9b7bff">RIFT DASH</button><button id="pulse" style="display:none;position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 144px);min-width:0;padding:10px 16px;font-size:14px;border-color:#63ffd2;box-shadow:0 0 16px #63ffd2">PULSE READY</button>
+<div id="sk" style="position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);display:none;gap:8px"><button id="bs" style="display:none;min-width:0;padding:10px 16px;font-size:15px">Slow</button><button id="bf" class="z" style="display:none;min-width:0;padding:10px 16px;font-size:15px">Fire ×2</button></div>
+<div id="ov">
+<div class="brand"><div class="brand-mark">裂</div><div class="brand-kicker">DIMENSIONAL SURVIVAL PROJECT</div><h1 id="t">NEON <span>RIFT</span></h1><div class="brand-line"></div><p id="m">RUN. SHIFT. SURVIVE.</p></div>
+<div class="menu-grid">
+<button id="b1" class="primary"><span class="btn-icon">▶</span><span>START RUN<small>Choose your difficulty</small></span></button>
+<button id="b2" class="secondary"><span class="btn-icon">∞</span><span>ZEN MODE<small>Explore without pressure</small></span></button>
+<button id="b3"><span class="btn-icon">◇</span><span>RIFT MARKET<small>Upgrades & gear</small></span></button>
+<button id="b5"><span class="btn-icon">✦</span><span>RECORDS<small>Achievements & scores</small></span></button>
+<button id="dailyOpen"><span class="btn-icon">🎁</span><span>DAILY REWARD<small>Claim your daily cores</small></span></button>
+<button id="missionsOpen"><span class="btn-icon">🎯</span><span>MISSIONS<small>Daily challenges</small></span></button>
+<button id="b6"><span class="btn-icon">◈</span><span>World: Neon City<small>Change dimension</small></span></button>
+<button id="b4"><span class="btn-icon">⚙</span><span>SETTINGS<small>Audio, graphics & language</small></span></button>
+<button id="accountOpen"><span class="btn-icon">♙</span><span>ACCOUNT<small>Sign in & cloud save</small></span></button>
+</div>
+<div class="home-stats"><span>BEST SCORE <b id="bestDisplay">0</b></span><span>RIFT CORES <b id="bankDisplay">0</b></span></div>
+<p id="w" style="white-space:pre-line"></p><p id="lb" style="white-space:pre-line;font-size:12px;opacity:.72"></p>
+<div class="footer-tag">BUILD 02.9 // KEEP MOVING</div>
+</div>
+<div id="settingsPanel" class="hide" aria-label="Game settings">
+  <div class="panel-kicker">NEON RIFT // CONFIGURATION</div>
+  <h1 id="settingsTitle" style="font-size:clamp(30px,8vw,44px)">SETTINGS</h1>
+  <div class="settings-card"><div><label for="musicToggle" id="musicLabel">Music</label><small id="musicHint">Background soundtrack</small></div><input id="musicToggle" type="checkbox" checked></div>
+  <div class="settings-card"><div><label for="sfxToggle" id="sfxLabel">Sound effects</label><small id="sfxHint">Gameplay sounds</small></div><input id="sfxToggle" type="checkbox" checked></div>
+  <div class="settings-card"><div><label for="qualitySelect" id="qualityLabel">Graphics quality</label><small id="qualityHint">Higher quality uses more battery</small></div><select id="qualitySelect"><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option></select></div>
+  <div class="settings-card"><div><label for="languageSelect" id="languageLabel">Language</label><small id="languageHint">Menu language</small></div><select id="languageSelect"><option value="English">English</option><option value="Arabic">العربية</option></select></div>
+  <div class="settings-actions"><button id="fullscreenButton">⛶ FULLSCREEN</button><button id="settingsClose" class="primary">✓ DONE</button></div>
+</div>
+<div id="authSuccess" aria-live="polite" role="status"><div class="success-check">✓</div><div id="authSuccessLabel" class="success-label">LOGIN SUCCESSFUL</div></div>
+<div id="authPanel" class="hide" style="position:fixed;inset:0;z-index:20;background:rgba(2,4,16,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px;overflow:auto;text-align:center">
+<h1 style="font-size:clamp(28px,8vw,42px)">PLAYER <span style="color:var(--line)">ACCOUNT</span></h1>
+<p id="authStatus">Sign in to sync your progress across devices.</p>
+<input id="authEmail" type="email" autocomplete="email" placeholder="Email address" style="width:min(360px,92vw);padding:14px;border-radius:10px;border:1px solid #63f4ff;color:#fff;background:#10162c;font-size:16px">
+<input id="authPassword" type="password" autocomplete="current-password" placeholder="Password" style="width:min(360px,92vw);padding:14px;border-radius:10px;border:1px solid #63f4ff;color:#fff;background:#10162c;font-size:16px">
+<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(380px,95vw)">
+<button id="authLogin">LOG IN</button><button id="authRegister" class="primary" style="flex:1">CREATE ACCOUNT</button>
+</div>
+<button id="authGoogle" style="width:min(360px,92vw)">CONTINUE WITH GOOGLE</button>
+<button id="authLogout" style="width:min(360px,92vw);display:none">LOG OUT</button>
+<button id="authClose" style="width:min(360px,92vw)">← BACK TO GAME</button>
+<p style="font-size:10px;opacity:.7">Your progress is private to your account.</p>
+</div>
+<div id="difficulty" class="hide"><div class="panel-kicker">SELECT YOUR PROTOCOL</div><h1 style="font-size:clamp(32px,9vw,52px)">DIFFICULTY</h1><p>Every run is a new dimension. Choose your risk level.</p><button data-diff="easy">EASY <small>More forgiving · Learn the rift</small></button><button data-diff="normal">MEDIUM <small>Balanced survival challenge</small></button><button data-diff="hard" class="z">HARD <small>Fast enemies · High rewards</small></button><button id="dc">← BACK</button></div>
+<button id="qt" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 48px);right:16px;min-width:0;padding:6px 14px;font-size:13px">Quit</button>
+<div id="toast" style="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 90px);transform:translateX(-50%);padding:8px 16px;border:2px solid var(--coin);border-radius:12px;background:rgba(10,4,32,.92);font-size:14px;display:none;z-index:9;text-align:center"></div>
+<div id="quitConfirm" class="hide" role="dialog" aria-modal="true" aria-labelledby="quitTitle"><div class="quit-card"><h2 id="quitTitle">Are you sure you want to exit?</h2><p>Your current run's unbanked coins will be discarded.</p><div class="quit-actions"><button id="quitNo">NO · CONTINUE</button><button id="quitYes">YES · EXIT</button></div></div></div>
+<div id="ach" class="hide"><h1 id="achTitle" style="font-size:38px">RECORDS</h1><div id="al" style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center"></div><button id="ab">Back</button></div>
+<div id="shop" class="hide"><h1 id="shopTitle" style="font-size:40px">RIFT MARKET</h1><p id="sw"></p><div id="il"></div><button id="sb">Back</button></div>
+<div id="dailyPanel" class="hide" style="position:fixed;inset:0;z-index:16;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(ellipse at top,#17284f,#050611 75%);text-align:center"><h1 id="dailyPanelTitle" style="font-size:clamp(30px,8vw,44px)">DAILY REWARD</h1><p id="dailyText">Claim your daily Rift Cores.</p><button id="dailyClaim" class="primary">CLAIM +100 CORES</button><button id="dailyClose">BACK</button></div>
+<div id="missionsPanel" class="hide" style="position:fixed;inset:0;z-index:16;display:none;flex-direction:column;align-items:center;gap:14px;padding:24px 16px;background:radial-gradient(ellipse at top,#17284f,#050611 75%);overflow:auto;text-align:center"><h1 id="missionsPanelTitle" style="font-size:clamp(30px,8vw,44px)">DAILY MISSIONS</h1><div id="missionList" style="width:min(480px,100%);display:flex;flex-direction:column;gap:10px"></div><button id="missionsClose">BACK</button></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDCIOzWsrrEdkTgWyQ52Z1o5cJTIGaUUJs",
+  authDomain: "neon-rift-game-2026.firebaseapp.com",
+  projectId: "neon-rift-game-2026",
+  storageBucket: "neon-rift-game-2026.firebasestorage.app",
+  messagingSenderId: "645220400301",
+  appId: "1:645220400301:web:dede3ddd12a5dbcb39da24",
+  measurementId: "G-LYM3HK369X"
+};
+
+if (!window.firebase || !window.firebase.apps || !window.firebase.auth || !window.firebase.firestore) {
+  const fallbackPanel = document.getElementById('authPanel');
+  const fallbackStatus = document.getElementById('authStatus');
+  const fallbackOpen = document.getElementById('accountOpen');
+  const fallbackClose = document.getElementById('authClose');
+  if (fallbackOpen) fallbackOpen.addEventListener('click', () => {
+    fallbackPanel.style.display = 'flex'; fallbackPanel.classList.remove('hide');
+    fallbackStatus.textContent = 'Firebase did not load. Check your internet connection and refresh the game.';
+    fallbackStatus.style.color = '#ff8e9b';
+  });
+  if (fallbackClose) fallbackClose.addEventListener('click', () => {
+    fallbackPanel.style.display = 'none'; fallbackPanel.classList.add('hide');
+  });
+} else {
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const cloudAuth = firebase.auth();
+const cloudDB = firebase.firestore();
+const cloudKeys = ['nv_best','nv_bank','nv_up','nv_ach','nv_mu','nv_lb','nv_dq','nv_music','nv_sfx','nv_quality','nv_language','nv_daily_claim','nv_missions'];
+const authPanel = document.getElementById('authPanel');
+const authStatus = document.getElementById('authStatus');
+const authEmail = document.getElementById('authEmail');
+const authPassword = document.getElementById('authPassword');
+const authLogin = document.getElementById('authLogin');
+const authRegister = document.getElementById('authRegister');
+const authGoogle = document.getElementById('authGoogle');
+const authLogout = document.getElementById('authLogout');
+const authSuccess = document.getElementById('authSuccess');
+const authSuccessLabel = document.getElementById('authSuccessLabel');
+const accountButton = document.getElementById('accountOpen');
+const accountButtonSmall = accountButton ? accountButton.querySelector('small') : null;
+let cloudTimer = null, restoringCloud = false, authSuccessTimer = null;
+
+function setAuthStatus(message, isError=false) {
+  authStatus.textContent = tr(message);
+  authStatus.style.color = isError ? '#ff8e9b' : '#bdc9e7';
+}
+function showAuthSuccess(label) {
+  authSuccessLabel.textContent = label;
+  authSuccess.classList.add('show');
+  clearTimeout(authSuccessTimer);
+  authSuccessTimer = setTimeout(() => authSuccess.classList.remove('show'), 2000);
+}
+function showAuth() { authPanel.style.display='flex'; authPanel.classList.remove('hide'); }
+function hideAuth() { authPanel.style.display='none'; authPanel.classList.add('hide'); }
+function setAuthBusy(busy) {
+  [authLogin, authRegister, authGoogle].forEach(button => { button.disabled = busy; });
+}
+function explainAuthError(error) {
+  const code = error && error.code ? error.code : '';
+  const messages = {
+    'auth/invalid-email': 'Invalid email address.',
+    'auth/missing-password': 'Enter your password.',
+    'auth/weak-password': 'Password must be at least 6 characters.',
+    'auth/email-already-in-use': 'This email already has an account. Use LOG IN instead.',
+    'auth/user-not-found': 'No account found with this email. Create an account first.',
+    'auth/wrong-password': 'Incorrect password. Try again.',
+    'auth/invalid-credential': 'Email or password is incorrect.',
+    'auth/too-many-requests': 'Too many attempts. Wait a little and try again.',
+    'auth/unauthorized-domain': 'This website domain is not authorized in Firebase Authentication settings.',
+    'auth/operation-not-allowed': 'This sign-in method is not enabled in Firebase Authentication.',
+    'auth/network-request-failed': 'Network error. Check your internet connection.',
+    'auth/request-timeout': 'Firebase did not respond within 20 seconds. Check your connection and make sure the game is opened from its Netlify HTTPS link, then try again.'
+  };
+  return (messages[code] || (error && error.message) || 'Unknown Firebase error') + (code ? ' (' + code + ')' : '');
+}
+accountButton.addEventListener('click', showAuth);
+document.getElementById('authClose').addEventListener('click', hideAuth);
+
+authRegister.addEventListener('click', async () => {
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  if (!email || !password) { setAuthStatus('Enter your email and password first.', true); return; }
+  if (!window.firebase || !cloudAuth) { setAuthStatus('Firebase did not load. Refresh the game while connected to the internet.', true); return; }
+  setAuthBusy(true);
+  setAuthStatus('Creating your account... please wait (max 20 seconds).');
+  try {
+    const credential = await authRequestWithTimeout(cloudAuth.createUserWithEmailAndPassword(email, password));
+    setAuthStatus('Account created and signed in as ' + (credential.user.email || email) + '.');
+    showAuthSuccess('ACCOUNT CREATED');
+  } catch (error) {
+    setAuthStatus(explainAuthError(error), true);
+  } finally { setAuthBusy(false); }
+});
+
+function authRequestWithTimeout(request, milliseconds = 20000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject({
+      code: 'auth/request-timeout',
+      message: 'The sign-in request did not finish in time.'
+    }), milliseconds);
+    Promise.resolve(request).then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
+authLogin.addEventListener('click', async () => {
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  if (!email || !password) { setAuthStatus('Enter your email and password first.', true); return; }
+  if (!window.firebase || !cloudAuth) { setAuthStatus('Firebase did not load. Refresh the game while connected to the internet.', true); return; }
+  setAuthBusy(true);
+  setAuthStatus('Signing in... please wait (max 20 seconds).');
+  try {
+    const credential = await authRequestWithTimeout(cloudAuth.signInWithEmailAndPassword(email, password));
+    setAuthStatus('✓ LOGIN SUCCESSFUL — signed in as ' + (credential.user.email || email) + '.');
+    showAuthSuccess('LOGIN SUCCESSFUL');
+  } catch (error) {
+    setAuthStatus(explainAuthError(error), true);
+  } finally { setAuthBusy(false); }
+});
+
+authGoogle.addEventListener('click', async () => {
+  try {
+    setAuthStatus('Opening Google sign-in...');
+    const provider = new firebase.auth.GoogleAuthProvider();
+    await cloudAuth.signInWithRedirect(provider);
+  } catch (error) {
+    setAuthStatus('Google sign-in failed: ' + explainAuthError(error), true);
+  }
+});
+
+// Keep the account panel informative if Firebase never completes an auth-state check.
+let authStateSeen = false;
+const authStateWatchdog = setTimeout(() => {
+  if (!authStateSeen && !cloudAuth.currentUser) {
+    setAuthStatus('Firebase is not responding yet. Check your connection and open the game from its HTTPS website link.', true);
+  }
+}, 12000);
+
+cloudAuth.getRedirectResult().then(result => {
+  if (result && result.user) {
+    setAuthStatus('GOOGLE LOGIN SUCCESSFUL — signed in as ' + (result.user.email || 'player') + '.');
+    showAuthSuccess('LOGIN SUCCESSFUL');
+  }
+}).catch(error => {
+  setAuthStatus('Google sign-in failed: ' + explainAuthError(error), true);
+});
+
+authLogout.addEventListener('click', async () => {
+  try { await cloudAuth.signOut(); setAuthStatus('You are signed out.'); }
+  catch (error) { setAuthStatus(explainAuthError(error), true); }
+});
+
+window.__neonCloudSave = function () {
+  if (restoringCloud || !cloudAuth.currentUser) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(async () => {
+    const user = cloudAuth.currentUser;
+    if (!user) return;
+    const data = {};
+    cloudKeys.forEach(key => { const value = localStorage.getItem(key); if (value !== null) data[key] = value; });
+    try {
+      await cloudDB.collection('users').doc(user.uid).set({ saveData: data, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      if (authPanel.style.display === 'flex') setAuthStatus('☁ Progress saved to your account.');
+    } catch (error) {
+      if (authPanel.style.display === 'flex') setAuthStatus('Signed in, but cloud save failed: ' + explainAuthError(error), true);
+    }
+  }, 650);
+};
+
+function mergeCloudSaveValue(key, localValue, cloudValue) {
+  if (localValue == null) return cloudValue;
+  if (cloudValue == null) return localValue;
+  try {
+    if (key === 'nv_best' || key === 'nv_bank') {
+      return String(Math.max(Number(localValue) || 0, Number(cloudValue) || 0));
+    }
+    if (key === 'nv_lb') {
+      const a = JSON.parse(localValue || '[]'), b = JSON.parse(cloudValue || '[]');
+      return JSON.stringify([...new Set([...(Array.isArray(a)?a:[]), ...(Array.isArray(b)?b:[])].map(Number).filter(Number.isFinite))].sort((x,y)=>y-x).slice(0,5));
+    }
+    if (key === 'nv_up' || key === 'nv_ach') {
+      const a = JSON.parse(localValue || '{}'), b = JSON.parse(cloudValue || '{}');
+      const merged = {...(b && typeof b==='object'?b:{}), ...(a && typeof a==='object'?a:{})};
+      if (key === 'nv_up') {
+        for (const k of new Set([...Object.keys(a||{}), ...Object.keys(b||{})])) {
+          if (Array.isArray(a?.[k]) || Array.isArray(b?.[k])) {
+            const aa=Array.isArray(a?.[k])?a[k]:[], bb=Array.isArray(b?.[k])?b[k]:[];
+            merged[k]=aa.map((v,i)=>!!(v||bb[i]));
+          } else if (typeof a?.[k] === 'number' || typeof b?.[k] === 'number') {
+            merged[k]=Math.max(Number(a?.[k])||0, Number(b?.[k])||0);
+          }
+        }
+      }
+      return JSON.stringify(merged);
+    }
+    if (key === 'nv_dq') {
+      const a=JSON.parse(localValue||'{}'), b=JSON.parse(cloudValue||'{}');
+      if (a.d===b.d) return JSON.stringify({...b,...a,done:(a.done||b.done)?1:0});
+      const ad=Date.parse(a.d||''), bd=Date.parse(b.d||'');
+      return JSON.stringify(ad>=bd?a:b);
+    }
+  } catch (_) {}
+  // Keep this device's settings when both copies exist; a fresh device can restore cloud values.
+  return localValue;
+}
+
+cloudAuth.onAuthStateChanged(async user => {
+  authStateSeen = true;
+  clearTimeout(authStateWatchdog);
+  authLogout.style.display = user ? 'flex' : 'none';
+  authLogin.style.display = user ? 'none' : 'flex';
+  authRegister.style.display = user ? 'none' : 'flex';
+  authGoogle.style.display = user ? 'none' : 'flex';
+  if (accountButtonSmall) accountButtonSmall.textContent = user ? ('Signed in: ' + (user.email || user.displayName || 'player')) : 'Sign in & cloud save';
+  if (!user) {
+    setAuthStatus('Not signed in. Your current progress stays on this device.');
+    return;
+  }
+  setAuthStatus('✓ SIGNED IN as ' + (user.email || user.displayName || 'player') + '. Checking cloud save...');
+  try {
+    const ref = cloudDB.collection('users').doc(user.uid);
+    const snap = await ref.get();
+    if (!cloudAuth.currentUser || cloudAuth.currentUser.uid !== user.uid) return;
+    const cloudData = snap.exists && snap.data().saveData ? snap.data().saveData : {};
+    let changed = false;
+    const mergedData = {};
+    restoringCloud = true;
+    cloudKeys.forEach(key => {
+      const localValue = localStorage.getItem(key);
+      const cloudValue = Object.prototype.hasOwnProperty.call(cloudData,key) ? cloudData[key] : null;
+      const mergedValue = mergeCloudSaveValue(key, localValue, cloudValue);
+      if (mergedValue != null) {
+        mergedData[key] = mergedValue;
+        if (localValue !== mergedValue) {
+          localStorage.setItem(key, mergedValue);
+          changed = true;
+        }
+      }
+    });
+    restoringCloud = false;
+    // Write the merged result immediately so neither device's progress is discarded.
+    await ref.set({saveData: mergedData, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
+    if (changed) {
+      setAuthStatus('☁ Progress merged safely. Refreshing game data...');
+      location.reload();
+      return;
+    }
+    setAuthStatus('✓ SIGNED IN — cloud progress is synced.');
+  } catch (error) {
+    restoringCloud = false;
+    setAuthStatus('✓ SIGNED IN, but cloud sync failed: ' + explainAuthError(error), true);
+  }
+});
+}
+</script>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+let W,H,D;function rs(){const q=localStorage.getItem('nv_quality')||'High';const cap=q==='Low'?.85:q==='Medium'?1.25:2;D=Math.min(devicePixelRatio||1,cap);W=innerWidth;H=innerHeight;cv.width=Math.round(W*D);cv.height=Math.round(H*D);g.setTransform(D,0,0,D,0,0)}rs();addEventListener('resize',rs);
+const ph=[Math.random()*6,Math.random()*6,Math.random()*6];
+const A=[110,60,40],L=[380,170,800];
+const amp=x=>Math.min(1.9,.55+x/18000);
+const th=x=>amp(x)*(A[0]*Math.sin(x/L[0]+ph[0])+A[1]*Math.sin(x/L[1]+ph[1])+A[2]*Math.sin(x/L[2]+ph[2]));
+const ds=x=>amp(x)*(A[0]/L[0]*Math.cos(x/L[0]+ph[0])+A[1]/L[1]*Math.cos(x/L[1]+ph[1])+A[2]/L[2]*Math.cos(x/L[2]+ph[2]));
+const gy=x=>H*.58+th(x);
+let S,hold=false,best=0,currentDifficulty='normal';
+const DIFF={easy:{name:'EASY',speed:.62,damage:.4,spawn:2.35,lowTime:5},normal:{name:'MEDIUM',speed:.82,damage:.85,spawn:1.65,lowTime:3.5},hard:{name:'HARD',speed:1.08,damage:1.2,spawn:1.15,lowTime:2.5}};
+function damage(amount,reason){if(!S||!S.run||S.zen||S.inv>0)return;S.hp=Math.max(0,S.hp-amount*DIFF[currentDifficulty].damage);S.inv=0.85;toast(reason+'  -'+Math.round(amount*DIFF[currentDifficulty].damage)+' HP');if(S.hp<=0)over();updateHealth();}
+function updateHealth(){const f=document.getElementById('hpFill'),l=document.getElementById('hpLabel');if(!f||!S)return;f.style.width=S.hp+'%';f.style.background=S.hp<30?'linear-gradient(90deg,#ff1744,#ff6b6b)':'linear-gradient(90deg,#ff315d,#ff9b4d)';l.textContent=(gameLanguage==='Arabic'?'الصحة ':'HP ')+Math.ceil(S.hp)+' · '+(gameLanguage==='Arabic'?({'easy':'سهل','normal':'متوسط','hard':'صعب'}[currentDifficulty]):DIFF[currentDifficulty].name);}
+try{best=+localStorage.getItem('nv_best')||0}catch(e){}
+let bank=0,up={},ach={};
+try{bank=+localStorage.getItem('nv_bank')||0;up=JSON.parse(localStorage.getItem('nv_up')||'{}');ach=JSON.parse(localStorage.getItem('nv_ach')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('nv_bank',bank);localStorage.setItem('nv_up',JSON.stringify(up));localStorage.setItem('nv_ach',JSON.stringify(ach))}catch(e){}if(window.__neonCloudSave)window.__neonCloudSave();};
+let ac,mbus,legacyMute=false,musicMuted=false,sfxMuted=false,graphicsQuality='High',gameLanguage='English',lb=[],dq={},dailyClaim={};
+try{dailyClaim=JSON.parse(localStorage.getItem('nv_daily_claim')||'{}')}catch(e){dailyClaim={}}
+try{
+  legacyMute=localStorage.getItem('nv_mu')==='1';
+  musicMuted=localStorage.getItem('nv_music')!==null ? localStorage.getItem('nv_music')==='0' : legacyMute;
+  sfxMuted=localStorage.getItem('nv_sfx')!==null ? localStorage.getItem('nv_sfx')==='0' : legacyMute;
+  graphicsQuality=localStorage.getItem('nv_quality')||'High';
+  gameLanguage=localStorage.getItem('nv_language')||'English';
+  lb=JSON.parse(localStorage.getItem('nv_lb')||'[]');dq=JSON.parse(localStorage.getItem('nv_dq')||'{}');
+}catch(e){}
+const today=new Date().toDateString(),DT=30+new Date().getDate()%5*10;
+if(dq.d!==today)dq={d:today,done:0};
+const DAILY_REWARDS=[100,150,200,250,300,350,400],DAY_MS=24*60*60*1000;
+const missionDefs=[{name:'Coin Hunter',desc:'Collect 30 coins in one run',goal:30,reward:60,metric:'coins'},{name:'Long Distance',desc:'Travel 2,000 metres in one run',goal:2000,reward:75,metric:'distance'},{name:'Survivor',desc:'Survive for 60 seconds in one run',goal:60,reward:80,metric:'time'}];
+function freshMissionState(now=Date.now()){return {startedAt:now,nextAt:now+DAY_MS,tasks:missionDefs.map(()=>({progress:0,done:0}))};}
+let missionState={};try{missionState=JSON.parse(localStorage.getItem('nv_missions')||'{}')}catch(e){missionState={}}
+function ensureMissionState(now=Date.now()){
+ if(!missionState.startedAt||!Array.isArray(missionState.tasks)||missionState.tasks.length!==missionDefs.length||now>=Number(missionState.nextAt||0))missionState=freshMissionState(now);
+ try{localStorage.setItem('nv_missions',JSON.stringify(missionState))}catch(e){}
+ return missionState;
+}
+function ensureDailyClaim(){
+ const now=Date.now();
+ if(!dailyClaim||typeof dailyClaim!=='object')dailyClaim={};
+ // Migrate an older same-day claim without granting a second reward.
+ if(dailyClaim.done&&!dailyClaim.lastClaimAt&&dailyClaim.d===today){dailyClaim.lastClaimAt=now;dailyClaim.streak=1;dailyClaim.nextAt=now+DAY_MS;}
+ if(!dailyClaim.lastClaimAt){dailyClaim={streak:0,lastClaimAt:0,nextAt:0};}
+ if(dailyClaim.lastClaimAt&&now-Number(dailyClaim.lastClaimAt)>2*DAY_MS){dailyClaim.streak=0;}
+ try{localStorage.setItem('nv_daily_claim',JSON.stringify(dailyClaim))}catch(e){}
+ return dailyClaim;
+}
+ensureDailyClaim();ensureMissionState();
+const TH={def:['#22f0ff','#ff3df2'],gold:['#ffd34d','#fff6c2'],green:['#5dff7a','#d2ff4d'],ice:['#8be9ff','#e9fbff'],lava:['#ff6b35','#ffd166']};
+const cols=t=>{const k=up.eq||'def';if(k==='rain'){const h=t*90%360;return['hsl('+h+',100%,60%)','hsl('+(h+150)%360+',100%,60%)']}return TH[k]||TH.def};
+const Z=[['#050611','#17254b','rgba(99,244,255,.13)'],['#240a02','#7a2a0a','rgba(255,170,60,.16)'],['#01010a','#0b1240','rgba(180,200,255,.1)'],['#031b2b','#087e9b','rgba(80,220,255,.13)'],['#250600','#8d1b08','rgba(255,100,30,.16)']];
+const WORLD_NAMES=['Neon City','Lava Rift','Frost Zone','Crystal Bay','Inferno'];
+const WC=[{g:1,fr:.1,sp:1,mon:1,co:1},{g:1.12,fr:.12,sp:.75,mon:1.05,co:1},{g:.95,fr:.02,sp:1.1,mon:1,co:1.1},{g:.6,fr:.1,sp:1.2,mon:.95,co:.6},{g:1.2,fr:.1,sp:.6,mon:1.2,co:1.2}];
+const WDESC=['Balanced','Heavy gravity, more spikes','Slippery ice keeps your speed','Low gravity, extra coins','Fast monster, brutal spikes'];
+const BN=['Glitch Golem','Magma Worm','Frost Wraith','Crystal Kraken','Inferno Titan'];
+const ENEMIES=[
+ {name:'SHADOW STALKER',color:'#ff405d',speed:1.18,desc:'Fast chaser'},
+ {name:'FROST WRAITH',color:'#7ceaff',speed:1,desc:'Drains speed nearby'},
+ {name:'VOLT PHANTOM',color:'#b58cff',speed:1.08,desc:'Periodic speed bursts'},
+ {name:'IRON BRUTE',color:'#ffb347',speed:.88,desc:'Slow but powerful chaser'}
+];
+const enemyType=lv=>Math.floor(Math.max(0,lv-1)/3)%ENEMIES.length;
+
+const BP=[{c:'#39ff88',spd:230,n:1,wave:0,rate:1.9},{c:'#ff7a1a',spd:260,n:2,wave:0,rate:2.3},{c:'#9bdcff',spd:220,n:1,wave:1,rate:1.7},{c:'#6bffd8',spd:240,n:3,wave:0,rate:2.4},{c:'#ff2d55',spd:300,n:2,wave:1,rate:1.5}];
+if(!up.wu)up.wu=[1,0,0,0,0];
+const wi=s=>((((s.w0||0)+Math.floor(s.x/12000))%5)+5)%5;
+const AL=[{id:'first',n:'First Steps',d:'Finish a run',r:10},{id:'distance',n:'Marathoner',d:'Run 100 m',r:20},{id:'distance2',n:'Ultra Runner',d:'Run 400 m',r:60},{id:'coins',n:'Coin Hoarder',d:'Collect 100 coins in one run',r:40},{id:'rich',n:'Rich',d:'Hold 500 banked coins',r:50},{id:'boss',n:'Boss Spotted',d:'Reach a boss level',r:30},{id:'bossk',n:'Boss Slayer',d:'Defeat a boss',r:100},{id:'worlds',n:'World Traveler',d:'Visit all 5 worlds',r:150},{id:'combo',n:'Combo Master',d:'Reach a x4 combo',r:40},{id:'flip',n:'Showoff',d:'Land a flip',r:20},{id:'shopper',n:'Shopper',d:'Own 6 shop items',r:50},{id:'survive',n:'Survivor',d:'Survive 3 minutes',r:80},{id:'daily',n:'Daily Hero',d:'Complete the daily mission',r:30},{id:'chars',n:'Collector',d:'Own 3 characters',r:80}];
+const AR_TEXT={
+ 'NEON CITY':'مدينة النيون','LAVA RIFT':'صدع الحمم','FROST ZONE':'منطقة الصقيع','CRYSTAL BAY':'خليج الكريستال','INFERNO':'الجحيم',
+ 'Balanced':'متوازن','Heavy gravity, more spikes':'جاذبية قوية ومسامير أكثر','Slippery ice keeps your speed':'الجليد الزلق يحافظ على سرعتك','Low gravity, extra coins':'جاذبية منخفضة وعملات إضافية','Fast monster, brutal spikes':'وحش سريع ومسامير خطيرة',
+ 'Glitch Golem':'غول الغليتش','Magma Worm':'دودة الحمم','Frost Wraith':'شبح الصقيع','Crystal Kraken':'كراكن الكريستال','Inferno Titan':'عملاق الجحيم',
+ 'SHADOW STALKER':'مطارد الظلال','FROST WRAITH':'شبح الصقيع','VOLT PHANTOM':'شبح البرق','IRON BRUTE':'الوحش الحديدي',
+ 'Fast chaser':'مطارد سريع','Drains speed nearby':'يستنزف سرعتك عند الاقتراب','Periodic speed bursts':'اندفاعات سرعة متقطعة','Slow but powerful chaser':'مطارد بطيء لكنه قوي',
+ 'Abilities':'القدرات','Consumables':'الاستهلاكيات','Themes':'المظاهر','Characters':'الشخصيات',
+ '2× Coins':'ضعف العملات','Every coin is worth double':'كل عملة تصبح بعملتين','Magnet':'المغناطيس','Pulls nearby coins to you':'يجذب العملات القريبة إليك','Triple Jump':'القفزة الثلاثية','One extra jump in the air':'قفزة إضافية في الهواء','Fast Turbo':'توربو سريع','Coins charge Turbo twice as fast':'شحن التوربو أسرع بمرتين','Shield':'الدرع','Survive one monster bite per run':'يحميك من ضربة وحش واحدة في كل جولة','Slow Time':'إبطاء الوقت','Slows the world for 3s, once per run (S key)':'يبطئ العالم 3 ثوانٍ مرة في الجولة (زر S)','Fireball':'كرة نارية','Knocks the monster back, 2 per run (F key)':'تدفع الوحش للخلف، مرتان في الجولة (زر F)','Head Start':'انطلاقة سريعة','Every run starts with Turbo ready':'تبدأ كل جولة والتوربو جاهز','Second Life':'حياة ثانية','Come back once after the monster catches you':'تعود مرة واحدة بعد أن يمسك بك الوحش','Classic theme':'المظهر الكلاسيكي','Cyan track, pink ball':'مسار سماوي وكرة وردية','Gold theme':'المظهر الذهبي','Golden ball and track':'كرة ومسار ذهبيان','Toxic theme':'المظهر السام','Green ball and track':'كرة ومسار أخضران','Rainbow theme':'مظهر قوس قزح','Colors that keep cycling':'ألوان تتغير باستمرار','Ice theme':'مظهر الجليد','Frosty cyan glow':'توهج سماوي جليدي','Lava theme':'مظهر الحمم','Hot orange glow':'توهج برتقالي ناري','Pulse character':'شخصية النبضة','Electric core: Turbo charges 50% faster':'نواة كهربائية: شحن التوربو أسرع 50٪','Comet character':'شخصية المذنب','Shooting star: less ground drag':'شهاب: احتكاك أقل بالأرض','Void character':'شخصية الفراغ','Dark core: spikes slow you much less':'نواة مظلمة: المسامير تبطئك أقل','Classic ball':'الكرة الكلاسيكية','The original ball':'الكرة الأصلية','Nova character':'شخصية نوفا','Star shape: jumps 12% higher':'شكل نجمة: قفز أعلى بـ12٪','Glitch character':'شخصية الغليتش','Pixel ghost: gates and flips pay double':'شبح بكسل: البوابات والحركات تمنح ضعف المكافأة','Aegis character':'شخصية إيجيس','Hexagon: every run starts with a shield':'شكل سداسي: تبدأ كل جولة بدرع','Tough Skin':'جلد صلب','Spikes slow you much less':'المسامير تبطئك بدرجة أقل','Long Turbo':'توربو طويل','Turbo lasts 4s instead of 2.5s':'التوربو يستمر 4 ثوانٍ بدل 2.5','Boss Slayer':'قاتل الزعماء','+50% damage to bosses':'ضرر أكبر على الزعماء بنسبة 50٪','Lucky Orbs':'كرات حظ','More power orbs in boss fights':'كرات طاقة أكثر في معارك الزعماء','Shield Pack':'حزمة دروع','+1 shield on your next run (stackable)':'درع إضافي في جولتك القادمة (قابل للتكديس)','Fireball Pack':'حزمة كرات نارية','+2 fireballs on your next run (stackable)':'كرتان ناريتان إضافيتان في جولتك القادمة (قابلة للتكديس)',
+ 'Coin Hunter':'صائد العملات','Collect 30 coins in one run':'اجمع 30 عملة في جولة واحدة','Long Distance':'المسافة الطويلة','Travel 2,000 metres in one run':'اقطع 2000 متر في جولة واحدة','Survivor':'الناجي','Survive for 60 seconds in one run':'اصمد لمدة 60 ثانية في جولة واحدة',
+ 'First Steps':'الخطوات الأولى','Finish a run':'أكمل جولة','Marathoner':'عدّاء الماراثون','Run 100 m':'اركض 100 متر','Ultra Runner':'العدّاء الخارق','Run 400 m':'اركض 400 متر','Coin Hoarder':'جامع العملات','Collect 100 coins in one run':'اجمع 100 عملة في جولة واحدة','Rich':'الثري','Hold 500 banked coins':'امتلك 500 عملة محفوظة','Boss Spotted':'رصد زعيم','Reach a boss level':'صل إلى مستوى زعيم','Boss Slayer':'قاهر الزعماء','Defeat a boss':'اهزم زعيماً','World Traveler':'رحّالة العوالم','Visit all 5 worlds':'زر العوالم الخمسة','Combo Master':'ملك الكومبو','Reach a x4 combo':'حقق كومبو ×4','Showoff':'محترف الاستعراض','Land a flip':'نفّذ حركة دوران','Shopper':'المتسوّق','Own 6 shop items':'امتلك 6 عناصر من المتجر','Daily Hero':'بطل اليوم','Complete the daily mission':'أكمل المهام اليومية','Collector':'جامع الشخصيات','Own 3 characters':'امتلك 3 شخصيات',
+ 'Equipped':'مجهّز','Equip':'تجهيز','Owned':'مملوك','Back':'رجوع','READY NOW':'جاهز الآن','COMPLETE':'مكتملة','CLAIMED':'تم الاستلام','Run ended':'انتهت الجولة','Run exited':'تم الخروج من الجولة','START RUN':'ابدأ اللعب','RUN AGAIN':'العب مجدداً','ZEN MODE':'الوضع الهادئ','RECORDS':'السجلات','RIFT MARKET':'سوق الشق','DAILY REWARD':'المكافأة اليومية','DAILY MISSIONS':'المهام اليومية','PLAYER ACCOUNT':'حساب اللاعب','LOG IN':'تسجيل الدخول','CREATE ACCOUNT':'إنشاء حساب','CONTINUE WITH GOOGLE':'المتابعة باستخدام Google','LOG OUT':'تسجيل الخروج','← BACK TO GAME':'العودة إلى اللعبة','SELECT YOUR PROTOCOL':'اختر نمطك','DIFFICULTY':'مستوى الصعوبة','EASY':'سهل','MEDIUM':'متوسط','HARD':'صعب','← BACK':'رجوع','NO · CONTINUE':'لا · متابعة','YES · EXIT':'نعم · خروج','Are you sure you want to exit?':'هل أنت متأكد أنك تريد الخروج؟','Your current run\'s unbanked coins will be discarded.':'سيتم فقدان العملات غير المحفوظة في جولتك الحالية.','Music off':'تم إيقاف الموسيقى','Music on':'تم تشغيل الموسيقى','Sound effects off':'تم إيقاف المؤثرات الصوتية','Sound effects on':'تم تشغيل المؤثرات الصوتية','Fullscreen is not supported in this browser':'ملء الشاشة غير مدعوم في هذا المتصفح','RIFT DASH!':'اندفاع الصدع!','RIFT PULSE!':'نبضة الصدع!','SLOW TIME':'إبطاء الوقت','FIREBALL!':'كرة نارية!','SHIELD!':'الدرع!','SECOND LIFE!':'حياة ثانية!','MONSTER SMASH!':'ضربة الوحش!','RED SPIKES!':'المسامير الحمراء!','OUCH!':'آخ!','⚠ GROUND MOVING!':'⚠ الأرض تتحرك!','BURROWER ATTACK!':'هجوم وحش الأنفاق!','⚠ LASER CHARGING!':'⚠ الليزر يشحن!','LASER GATE!':'بوابة الليزر!','⚠ FLOOR CHARGING!':'⚠ الأرضية تشحن!','ELECTRIC FLOOR!':'الأرضية الكهربائية!','BOSS PROJECTILE!':'مقذوف الزعيم!','HIT!':'أُصبت!','MONSTER SMASH!':'ضربة الوحش!','RARE DROP!':'غنيمة نادرة!','RARE RIFT CRYSTAL':'بلورة صدع نادرة','RARE AEGIS SHIELD':'درع إيجيس نادر','RARE FIRE CACHE':'حزمة نار نادرة','Account created and signed in as ':'تم إنشاء الحساب وتسجيل الدخول باسم ','Creating your account... please wait (max 20 seconds).':'جارٍ إنشاء حسابك... انتظر قليلاً (حتى 20 ثانية).','Enter your email and password first.':'أدخل بريدك الإلكتروني وكلمة المرور أولاً.','Firebase did not load. Refresh the game while connected to the internet.':'تعذر تحميل Firebase. حدّث اللعبة مع الاتصال بالإنترنت.','Invalid email address.':'عنوان البريد الإلكتروني غير صالح.','Enter your password.':'أدخل كلمة المرور.','Password must be at least 6 characters.':'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.','Incorrect password. Try again.':'كلمة المرور غير صحيحة. حاول مجدداً.','Email or password is incorrect.':'البريد الإلكتروني أو كلمة المرور غير صحيحة.','Network error. Check your internet connection.':'خطأ في الشبكة. تحقق من اتصالك بالإنترنت.','Account created':'تم إنشاء الحساب','LOGIN SUCCESSFUL':'تم تسجيل الدخول بنجاح','ACCOUNT CREATED':'تم إنشاء الحساب','RIFT PULSE!':'نبضة الصدع!','RIFT DASH!':'اندفاع الصدع!','SHIELD!':'الدرع!','SECOND LIFE!':'حياة ثانية!','OUCH!':'آخ!','THE GROUND MONSTER HIT!':'وحش الأرض أصابك!','BURROWER ATTACK!':'هجوم وحش الأنفاق!','LASER GATE!':'بوابة الليزر!','ELECTRIC FLOOR!':'الأرضية الكهربائية!','BOSS PROJECTILE!':'مقذوف الزعيم!','HIT!':'أُصبت!','RARE DROP!':'غنيمة نادرة!','RARE RIFT CRYSTAL':'بلورة صدع نادرة','RARE AEGIS SHIELD':'درع إيجيس نادر','RARE FIRE CACHE':'حزمة كرات نارية نادرة','TURBO!':'توربو!','PULSE READY':'النبضة جاهزة','DASHING!':'اندفاع!','MONSTER SMASH!':'ضربة الوحش!','RED SPIKES!':'المسامير الحمراء!','⚠ GROUND MOVING!':'⚠ الأرض تتحرك!','⚠ LASER CHARGING!':'⚠ الليزر يشحن!','⚠ FLOOR CHARGING!':'⚠ الأرضية تشحن!','Music off':'تم إيقاف الموسيقى','Music on':'تم تشغيل الموسيقى','Sound effects off':'تم إيقاف المؤثرات الصوتية','Sound effects on':'تم تشغيل المؤثرات الصوتية','Fullscreen is not supported in this browser':'ملء الشاشة غير مدعوم في هذا المتصفح','READY NOW':'جاهز الآن'}
+};
+function tr(value){if(gameLanguage!=='Arabic'||value==null)return String(value??'');let t=String(value);if(AR_TEXT[t])return AR_TEXT[t];
+ const exact=[[/^Your coins: (\d+)$/,'عملاتك: $1'],[/^Progress: (\d+) \/ (\d+)$/,'التقدم: $1 / $2'],[/^\+(\d+) CORES$/,'+$1 عملة'],[/^(\d+) coins$/,'$1 عملة'],[/^Day (\d+) reward: (\d+) Rift Cores\. Your 24-hour gift is ready!$/,'مكافأة اليوم $1: $2 عملة. هديتك متاحة الآن!'],[/^Day (\d+) claimed\. Next reward: Day (\d+) · (\d+) Rift Cores\. (.+)$/,'استلمت مكافأة اليوم $1. المكافأة القادمة: اليوم $2 · $3 عملة. $4'],[/^(\d+)h (\d+)m remaining$/,'متبقي $1 ساعة و$2 دقيقة'],[/^CLAIM \+(\d+) CORES$/,'استلام +$1 عملة'],[/^NEXT GIFT IN (.+)$/,'الهدية القادمة بعد $1'],[/^DAY (\d+) REWARD \+(\d+) RIFT CORES!$/,'مكافأة اليوم $1: +$2 عملة!'],[/^Score (\d+) · Best (\d+) · \+(\d+) coins banked(.*)$/,'النتيجة $1 · الأفضل $2 · تم حفظ $3 عملة$4'],[/^Achievement: (.+) \(\+(\d+)\)$/,'إنجاز: $1 (+$2)'],[/^MISSIONS COMPLETE \+(\d+) CORES!$/,'اكتملت المهام! +$1 عملة'],[/^BOSS: (.+)$/,'الزعيم: $1'],[/^BOSS DEFEATED \+(\d+)(.*)$/,'تم هزم الزعيم +$1$2'],[/^LEVEL (\d+)$/,'المستوى $1'],[/^ENEMY: (.+)$/,'العدو: $1'],[/^GATE \+(\d+)$/,'بوابة +$1'],[/^FLIP \+(\d+)$/,'دوران +$1'],[/^PULSE (.+)$/,'نبضة $1'],[/^DASH (.+)$/,'اندفاع $1'],[/^Fire ×(\d+)$/,'نار ×$1'],[/^Turbo (\d+)%$/,'توربو $1٪'],[/^Graphics: (.+)$/,'الرسومات: $1']];
+ for(const [re,out] of exact){if(re.test(t)){t=t.replace(re,out);break}}
+ return t.split(' · ').map(part=>AR_TEXT[part]||part).join(' · ');
+}
+let tq=0;function toast(t){t=tr(t);const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(tq);tq=setTimeout(()=>e.style.display='none',2600)}
+function unlock(id){if(ach[id])return;const a=AL.find(x=>x.id===id);if(!a)return;ach[id]=1;bank+=a.r;save();toast('Achievement: '+a.n+' (+'+a.r+')');fan()}
+function renderAch(){const l=document.getElementById('al');l.innerHTML='';AL.forEach(a=>{const d=document.createElement('div');d.className='it';d.innerHTML='<div><b>'+tr(a.n)+'</b><span>'+tr(a.d)+' · +'+a.r+' '+(gameLanguage==='Arabic'?'عملة':'coins')+'</span></div><span>'+(ach[a.id]?'✓':'🔒')+'</span>';if(!ach[a.id])d.style.opacity=.6;l.appendChild(d)})}
+document.getElementById('b5').onclick=e=>{e.stopPropagation();renderAch();document.getElementById('ach').classList.remove('hide')};
+document.getElementById('ab').onclick=e=>{e.stopPropagation();document.getElementById('ach').classList.add('hide')};
+const dailyPanel=document.getElementById('dailyPanel'),missionsPanel=document.getElementById('missionsPanel');
+function formatWait(ms){if(ms<=0)return tr('READY NOW');const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);return tr(h+'h '+m+'m remaining')}
+function openDaily(){ensureDailyClaim();dailyPanel.style.display='flex';dailyPanel.classList.remove('hide');const now=Date.now(),nextAt=Number(dailyClaim.nextAt||0),wait=nextAt-now,ready=!dailyClaim.lastClaimAt||wait<=0;const nextDay=(Number(dailyClaim.streak||0)%7)+1;const reward=DAILY_REWARDS[(nextDay-1)%7];const currentDay=dailyClaim.lastClaimAt?Math.min(7,Number(dailyClaim.streak||1)):1;document.getElementById('dailyText').textContent=ready?(gameLanguage==='Arabic'?'مكافأة اليوم '+nextDay+': '+reward+' عملة ريفت. هديتك متاحة كل 24 ساعة!':'Day '+nextDay+' reward: '+reward+' Rift Cores. Your 24-hour gift is ready!'):(gameLanguage==='Arabic'?'استلمت مكافأة اليوم '+currentDay+'. القادمة: اليوم '+nextDay+' · '+reward+' عملة. ':'Day '+currentDay+' claimed. Next reward: Day '+nextDay+' · '+reward+' Rift Cores. ')+formatWait(wait);const b=document.getElementById('dailyClaim');b.disabled=!ready;b.textContent=ready?(gameLanguage==='Arabic'?'استلام +'+reward+' عملة':'CLAIM +'+reward+' CORES'):(gameLanguage==='Arabic'?'الهدية القادمة بعد ':'NEXT GIFT IN ')+formatWait(wait)}
+document.getElementById('dailyOpen').onclick=e=>{e.stopPropagation();openDaily()};document.getElementById('dailyClose').onclick=()=>{dailyPanel.style.display='none';dailyPanel.classList.add('hide')};
+document.getElementById('dailyClaim').onclick=()=>{ensureDailyClaim();const now=Date.now();if(dailyClaim.lastClaimAt&&now<Number(dailyClaim.nextAt||0)){openDaily();return;}const streak=dailyClaim.lastClaimAt&&now-Number(dailyClaim.lastClaimAt)<=2*DAY_MS?(Number(dailyClaim.streak||0)%7)+1:1;const reward=DAILY_REWARDS[streak-1];dailyClaim={streak,lastClaimAt:now,nextAt:now+DAY_MS};try{localStorage.setItem('nv_daily_claim',JSON.stringify(dailyClaim))}catch(e){}bank+=reward;save();updW();openDaily();toast('DAY '+streak+' REWARD +'+reward+' RIFT CORES!')};
+function renderMissions(){ensureMissionState();const now=Date.now(),ar=gameLanguage==='Arabic';document.getElementById('missionList').innerHTML=missionDefs.map((m,i)=>{const task=missionState.tasks[i]||{progress:0,done:0};return '<div class="it"><div><b>'+tr(m.name)+'</b><span>'+tr(m.desc)+'</span><span style="display:block;margin-top:6px">'+(ar?'التقدم: ':'Progress: ')+Math.min(task.progress,m.goal)+' / '+m.goal+'</span></div><b>'+(task.done?'✓ '+(ar?'مكتملة':'COMPLETE'):'+'+m.reward+(ar?' عملة':' CORES'))+'</b></div>'}).join('')+'<p>'+(ar?'تتجدد 3 مهام كل 24 ساعة. أكملها في وضع اللعب؛ الوضع الهادئ لا يُحتسب.':'Three missions refresh every 24 hours. Complete them in PLAY mode; ZEN mode does not count.')+'</p><p style="font-size:11px;opacity:.75">'+(ar?'المهام الجديدة بعد ':'New missions in ')+formatWait(Number(missionState.nextAt)-now)+'</p>'}
+document.getElementById('missionsOpen').onclick=e=>{e.stopPropagation();renderMissions();missionsPanel.style.display='flex';missionsPanel.classList.remove('hide')};document.getElementById('missionsClose').onclick=()=>{missionsPanel.style.display='none';missionsPanel.classList.add('hide')};
+const b6=document.getElementById('b6'),worldButtonLabel=b6.querySelector('span:last-child');function updateWorldButton(){const ar=gameLanguage==='Arabic';worldButtonLabel.innerHTML=(ar?'العالم: ':'World: ')+tr(WORLD_NAMES[up.ws||0])+'<small>'+(ar?'تغيير البُعد':'Change dimension')+'</small>';}updateWorldButton();
+b6.onclick=e=>{e.stopPropagation();let k=up.ws||0;do{k=(k+1)%5}while(!up.wu[k]&&k!==(up.ws||0));up.ws=k;save();updateWorldButton()};
+let quitConfirmOpen=false;
+const quitConfirm=document.getElementById('quitConfirm');
+function openQuitConfirm(){if(!S.run||quitConfirmOpen)return;quitConfirmOpen=true;quitConfirm.classList.remove('hide');document.getElementById('quitNo').focus()}
+function closeQuitConfirm(){quitConfirmOpen=false;quitConfirm.classList.add('hide')}
+function confirmQuitRun(){if(!S.run){closeQuitConfirm();return}S.run=false;S.boss=null;closeQuitConfirm();tbb.style.display='none';document.getElementById('qt').style.display='none';document.getElementById('sk').style.display='none';document.getElementById('rd').style.display='none';document.getElementById('pulse').style.display='none';document.getElementById('health').style.display='none';document.getElementById('t').textContent='Run exited';document.getElementById('m').textContent='Run ended · Unbanked coins discarded';document.getElementById('b1').innerHTML='<span class=\"btn-icon\">↻</span><span>RUN AGAIN<small>Enter the rift once more</small></span>';ov.classList.remove('hide')}
+document.getElementById('qt').onclick=e=>{e.stopPropagation();openQuitConfirm()};
+document.getElementById('quitNo').onclick=e=>{e.stopPropagation();closeQuitConfirm()};
+document.getElementById('quitYes').onclick=e=>{e.stopPropagation();confirmQuitRun()};
+function fan(){[523,659,784,1047].forEach((f,i)=>sn(f,.16,'square',.05,0,i*.08))}
+function startBoss(lv){const t=lv/5;S.boss={hp:6+t*3,mhp:6+t*3,t:0,cd:2,fl:0,tier:t,world:wi(S),name:BN[wi(S)]};S.nextO=S.x+W*.6;S.pj=[];S.orbs=[];msg('BOSS: '+S.boss.name);sn(70,1,'sawtooth',.14,-30);nz(.6,.08,200)}
+function hurt(d){const b=S.boss;if(!b)return;b.hp-=d;b.fl=.15;sn(260,.12,'square',.08,-120);if(b.hp<=0){const r=40+b.tier*20;S.coins+=r;const drop=Math.floor(Math.random()*3);let rare='';if(drop===0){const bonus=100+Math.floor(Math.random()*101);S.coins+=bonus;rare=' RARE RIFT CRYSTAL +'+bonus+' COINS!'}else if(drop===1){up.cs=(up.cs||0)+1;rare=' RARE AEGIS SHIELD +1 NEXT RUN!'}else{up.cf=(up.cf||0)+1;rare=' RARE FIRE CACHE +2 FIREBALLS NEXT RUN!'}save();S.boss=null;S.pj=[];S.orbs=[];S.gap=cap();msg('BOSS DEFEATED +'+r+' ·'+rare);toast('RARE DROP!'+rare);unlock('bossk');fan()}}
+function drawBoss(s,cx){const b=s.boss;if(!b)return;const w=wi(s),bp=BP[w],bx=W-62,by=H*.3+Math.sin(b.t*1.5)*H*.08,r=46+b.tier*2;
+ g.shadowColor=bp.c;g.shadowBlur=30;g.fillStyle=b.fl>0?'#fff':bp.c;g.beginPath();
+ const sp=8+w*2;for(let i=0;i<sp*2;i++){const a=i/(sp*2)*6.283+b.t,rr=i%2?r:r+16;g.lineTo(bx+Math.cos(a)*rr,by+Math.sin(a)*rr)}g.closePath();g.fill();
+ g.shadowBlur=0;g.fillStyle='#fff';g.beginPath();g.arc(bx-12,by-8,13,0,6.28);g.fill();g.fillStyle='#d00';g.beginPath();g.arc(bx-16,by-8,6,0,6.28);g.fill();
+ if(w%2){g.fillStyle='#fff';g.beginPath();g.arc(bx+16,by-8,10,0,6.28);g.fill();g.fillStyle='#d00';g.beginPath();g.arc(bx+12,by-8,5,0,6.28);g.fill()}
+ g.fillStyle='#200';g.fillRect(bx-24,by+14,48,7);
+ g.shadowColor=bp.c;g.shadowBlur=14;g.fillStyle=bp.c;s.pj.forEach(p=>{g.beginPath();g.arc(p.x-cx,p.y,10,0,6.28);g.fill()});
+ g.shadowColor='#7dffb0';g.fillStyle='#7dffb0';s.orbs.forEach(o=>{const x=o.x-cx;g.beginPath();g.moveTo(x,o.y-12);g.lineTo(x+10,o.y);g.lineTo(x,o.y+12);g.lineTo(x-10,o.y);g.fill()});
+ g.shadowBlur=0;const bw=Math.min(300,W*.7),x0=(W-bw)/2;g.fillStyle='rgba(255,255,255,.2)';g.fillRect(x0,H*.12,bw,10);g.fillStyle=bp.c;g.fillRect(x0,H*.12,bw*Math.max(0,b.hp/b.mhp),10);
+ g.fillStyle='#fff';g.font='800 14px Orbitron,system-ui,sans-serif';g.textAlign='center';g.fillText(tr(BN[w]),W/2,H*.12-6)}
+function bgfx(z,cx,s){const t=performance.now()/1000;g.save();g.shadowBlur=0;
+ if(z===0){g.fillStyle='rgba(120,60,200,.35)';for(let i=0;i<9;i++){const bw=60+i*13%40,x=((i*140-cx*.12)%(W+200)+W+200)%(W+200)-100,h=90+i*37%140;g.fillRect(x,H*.58-h,bw,h)}}
+ else{for(let i=0;i<26;i++){const x=((i*97-cx*.15+(z===2?-t*30:0))%W+W)%W;let y;
+  if(z===1){y=H-((i*53+t*40)%H);g.fillStyle='rgba(255,150,50,.6)';g.fillRect(x,y,3,3)}
+  else if(z===2){y=(i*61+t*50)%H;g.fillStyle='rgba(255,255,255,.7)';g.fillRect(x,y,3,3)}
+  else if(z===3){y=H-((i*71+t*25)%H);g.strokeStyle='rgba(140,240,255,.5)';g.beginPath();g.arc(x,y,4+i%5,0,6.28);g.stroke()}
+  else{y=(i*67)%(H*.5);g.fillStyle='rgba(255,80,40,.5)';g.beginPath();g.moveTo(x,y);g.lineTo(x+10,y+30+Math.sin(t*3+i)*8);g.lineTo(x-10,y+30);g.fill()}}}
+ g.restore()}
+function reset(zen){S={zen,x:0,y:gy(0)-14,vy:0,v:300,low:0,coins:0,coinsList:[],nextC:500,trail:[],run:true,fx:[],jb:0,cy:0,ht:0,gap:200,tm:0,aj:1,pw:up.hs?1:0,tb:0,sh:(up.sh?1:0)+(up.cs||0)+(up.character==='char6'?1:0),cb:0,ct:0,rot:0,inv:0,sp:[],gt:[],burrows:[],lasers:[],electric:[],nextB:2600,nextL:3900,nextE:5200,nextS:1200,nextG:900,msg:'',mt:0,lv:1,sl:0,sn:1,fb:2+(up.cf||0)*2,stun:0,fl:0,lf:0,w0:up.ws||0,wl:-1,boss:null,pj:[],orbs:[],nextO:0,dash:0,dashCd:0,enemyType:0,hp:100,arrows:[],nextA:1700,hitFlash:0,pulseCd:0}}
+reset(false);S.run=false;
+const ov=document.getElementById('ov'),sc=document.getElementById('sc'),co=document.getElementById('co');
+function start(z){ai();reset(z);if(!z){up.cs=0;up.cf=0;save()}document.getElementById('health').style.display=z?'none':'block';updateHealth();ov.classList.add('hide')}
+const diffPanel=document.getElementById('difficulty');
+document.getElementById('b1').onclick=e=>{e.stopPropagation();diffPanel.classList.remove('hide')};
+document.getElementById('dc').onclick=e=>{e.stopPropagation();diffPanel.classList.add('hide')};
+diffPanel.querySelectorAll('[data-diff]').forEach(b=>b.onclick=e=>{e.stopPropagation();currentDifficulty=b.dataset.diff;diffPanel.classList.add('hide');start(false)});
+document.getElementById('b2').onclick=e=>{e.stopPropagation();start(true)};
+addEventListener('pointerdown',e=>{if(e.target.tagName!=='BUTTON'){hold=true;S.jb=.12}});
+addEventListener('pointerup',()=>hold=false);addEventListener('pointercancel',()=>hold=false);
+addEventListener('keydown',e=>{if(e.code==='Space'){if(e.target&&/^(BUTTON|INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();return}e.preventDefault();hold=true;if(!e.repeat)S.jb=.12}});addEventListener('keyup',e=>{if(e.code==='Space')hold=false});
+const ITEMS=[{id:'x2',n:'2× Coins',d:'Every coin is worth double',c:300},{id:'mg',n:'Magnet',d:'Pulls nearby coins to you',c:360},{id:'tj',n:'Triple Jump',d:'One extra jump in the air',c:450},{id:'tc',n:'Fast Turbo',d:'Coins charge Turbo twice as fast',c:540},{id:'sh',n:'Shield',d:'Survive one monster bite per run',c:600},{id:'sl',n:'Slow Time',d:'Slows the world for 3s, once per run (S key)',c:450},{id:'fb',n:'Fireball',d:'Knocks the monster back, 2 per run (F key)',c:480},{id:'hs',n:'Head Start',d:'Every run starts with Turbo ready',c:360},{id:'lf',n:'Second Life',d:'Come back once after the monster catches you',c:750},{id:'def',n:'Classic theme',d:'Cyan track, pink ball',c:0,th:1},{id:'gold',n:'Gold theme',d:'Golden ball and track',c:240,th:1},{id:'green',n:'Toxic theme',d:'Green ball and track',c:240,th:1},{id:'rain',n:'Rainbow theme',d:'Colors that keep cycling',c:450,th:1},{id:'ice',n:'Ice theme',d:'Frosty cyan glow',c:300,th:1},{id:'lava',n:'Lava theme',d:'Hot orange glow',c:300,th:1},{id:'char1',n:'Pulse character',d:'Electric core: Turbo charges 50% faster',c:360,ch:1},{id:'char2',n:'Comet character',d:'Shooting star: less ground drag',c:540,ch:1},{id:'char3',n:'Void character',d:'Dark core: spikes slow you much less',c:660,ch:1},{id:'base',n:'Classic ball',d:'The original ball',c:0,ch:1},{id:'char4',n:'Nova character',d:'Star shape: jumps 12% higher',c:780,ch:1},{id:'char5',n:'Glitch character',d:'Pixel ghost: gates and flips pay double',c:900,ch:1},{id:'char6',n:'Aegis character',d:'Hexagon: every run starts with a shield',c:1050,ch:1},{id:'ts',n:'Tough Skin',d:'Spikes slow you much less',c:420},{id:'lt',n:'Long Turbo',d:'Turbo lasts 4s instead of 2.5s',c:510},{id:'bs',n:'Boss Slayer',d:'+50% damage to bosses',c:660},{id:'lo',n:'Lucky Orbs',d:'More power orbs in boss fights',c:390},{id:'cs',n:'Shield Pack',d:'+1 shield on your next run (stackable)',c:180,cn:1},{id:'cf',n:'Fireball Pack',d:'+2 fireballs on your next run (stackable)',c:210,cn:1}];
+const wEl=document.getElementById('w');
+function updW(){const ar=gameLanguage==='Arabic';document.getElementById('bestDisplay').textContent=best;document.getElementById('bankDisplay').textContent=bank;wEl.textContent=(ar?'عملاتك: ':'Your coins: ')+bank+'\n'+(ar?'اليومي: اجمع ':'Daily: collect ')+DT+(ar?' عملة في جولة واحدة (+50)':' coins in one run (+50)')+(dq.done?' ✓':'');document.getElementById('lb').textContent=lb.length?(ar?'أفضل النتائج\n':'Top scores\n')+lb.map((v,i)=>(i+1)+'. '+v).join('\n'):''}
+function renderShop(){const ar=gameLanguage==='Arabic';document.getElementById('sw').textContent=(ar?'عملاتك: ':'Your coins: ')+bank;const il=document.getElementById('il');il.innerHTML='';
+ ['Abilities','Consumables','Themes','Characters'].forEach(cat=>{const h=document.createElement('h2');h.textContent=tr(cat);h.style.cssText='margin:10px 0 0;font-size:18px;color:var(--line)';il.appendChild(h);
+ ITEMS.filter(i=>(i.th?'Themes':i.ch?'Characters':i.cn?'Consumables':'Abilities')===cat).forEach(i=>{const d=document.createElement('div');d.className='it';d.innerHTML='<div><b>'+tr(i.n)+'</b><span>'+tr(i.d)+'</span></div>';const b=document.createElement('button'),own=i.c===0||up[i.id],eq=i.th?'eq':'character',cur=i.th?(up.eq||'def'):(up.character||'base');
+ if((i.th||i.ch)&&own){const on=cur===i.id;b.textContent=tr(on?'Equipped':'Equip');b.disabled=on;b.onclick=e=>{e.stopPropagation();up[eq]=i.id;save();renderShop()}}
+ else if(own&&!i.cn){b.textContent=tr('Owned');b.disabled=true}
+ else{b.textContent=i.c+(ar?' عملة':' coins')+(i.cn&&up[i.id]?' ('+up[i.id]+')':'');b.disabled=bank<i.c;b.onclick=e=>{e.stopPropagation();bank-=i.c;up[i.id]=i.cn?(up[i.id]||0)+1:1;if(i.th)up.eq=i.id;if(i.ch)up.character=i.id;save();renderShop();updW();if(ITEMS.filter(x=>!x.cn&&x.c>0&&up[x.id]).length>=6)unlock('shopper');if(1+ITEMS.filter(x=>x.ch&&x.c>0&&up[x.id]).length>=3)unlock('chars')}}
+ d.appendChild(b);il.appendChild(d)})})}
+document.getElementById('b3').onclick=e=>{e.stopPropagation();renderShop();document.getElementById('shop').classList.remove('hide')};
+document.getElementById('sb').onclick=e=>{e.stopPropagation();document.getElementById('shop').classList.add('hide')};
+updW();
+const tbb=document.getElementById('tb');function ai(){const C=window.AudioContext||window.webkitAudioContext;if(!ac&&C)ac=new C();if(ac&&!mbus){mbus=ac.createDynamicsCompressor();const m=ac.createGain();m.gain.value=.9;mbus.connect(m);m.connect(ac.destination)}if(ac&&ac.state==='suspended')ac.resume()}
+function sn(f,d,ty,v,sl,dl,isMusic=false){if(!ac||(sfxMuted&&!isMusic))return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime+(dl||0);o.type=ty||'square';o.frequency.setValueAtTime(f,t);if(sl)o.frequency.linearRampToValueAtTime(Math.max(30,f+sl),t+d);gn.gain.setValueAtTime(v||.05,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn);gn.connect(mbus);o.start(t);o.stop(t+d)}
+function nz(d,v,hp,dl,isMusic=false){if(!ac||(sfxMuted&&!isMusic))return;const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const x=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain(),t=ac.currentTime+(dl||0);x.buffer=b;f.type='highpass';f.frequency.value=hp;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);x.connect(f);f.connect(gn);gn.connect(mbus);x.start(t)}
+const R0=[110,98,123.5,130.8,87.3],PR=[0,-2,-5,-3],SC=[[0,3,7,10],[0,4,7,11],[0,3,7,12],[0,4,9,12],[0,1,7,8]],BPM=[112,124,98,118,140];
+let stp=0,nxt=0;
+setInterval(()=>{if(!ac||musicMuted||!S.run)return;const t0=ac.currentTime;if(nxt<t0)nxt=t0+.05;const w=wi(S),bs=!!S.boss,sp=60/((bs?150:BPM[w])+Math.min(30,S.lv*3))/4;
+ while(nxt<t0+.3){const dl=nxt-t0,k=stp%16,off=PR[(stp>>4)%4],f=x=>R0[w]*Math.pow(2,x/12);
+  if(k%4===0)sn(160,.14,'sine',.14,-120,dl,true);if(k%2)nz(.04,.025,7000,dl,true);if(k===4||k===12)nz(.12,.05,1800,dl,true);
+  if(k%8===0||k===6||k===14||(bs&&k%4===2))sn(f(off),.24,'sawtooth',bs?.06:.045,0,dl,true);
+  sn(f(off+SC[w][(k>>1)%4]+12),.14,bs?'square':'triangle',bs?.03:.028,0,dl,true);nxt+=sp;stp++}},100);
+const settingsPanel=document.getElementById('settingsPanel');
+const musicToggle=document.getElementById('musicToggle'),sfxToggle=document.getElementById('sfxToggle');
+const qualitySelect=document.getElementById('qualitySelect'),languageSelect=document.getElementById('languageSelect');
+function persistSettings(){
+  try{
+    localStorage.setItem('nv_music',musicMuted?'0':'1');
+    localStorage.setItem('nv_sfx',sfxMuted?'0':'1');
+    localStorage.setItem('nv_quality',graphicsQuality);
+    localStorage.setItem('nv_language',gameLanguage);
+    localStorage.setItem('nv_mu',(musicMuted&&sfxMuted)?'1':'0');
+  }catch(e){}
+  if(window.__neonCloudSave)window.__neonCloudSave();
+}
+function applyLanguage(){
+  const ar=gameLanguage==='Arabic';
+  document.documentElement.lang=ar?'ar':'en';
+  document.documentElement.dir=ar?'rtl':'ltr';
+  const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  const setButtonHtml=(id,value)=>{const root=document.getElementById(id);const target=root&&root.querySelector('span:last-child');if(target)target.innerHTML=value;};
+  setText('settingsTitle',ar?'الإعدادات':'SETTINGS');
+  setText('musicLabel',ar?'الموسيقى':'Music');
+  setText('musicHint',ar?'الموسيقى الخلفية':'Background soundtrack');
+  setText('sfxLabel',ar?'المؤثرات الصوتية':'Sound effects');
+  setText('sfxHint',ar?'أصوات اللعب':'Gameplay sounds');
+  setText('qualityLabel',ar?'جودة الرسومات':'Graphics quality');
+  setText('qualityHint',ar?'الجودة الأعلى تستهلك بطارية أكثر':'Higher quality uses more battery');
+  setText('languageLabel',ar?'اللغة':'Language');
+  setText('languageHint',ar?'لغة القوائم':'Menu language');
+  setText('fullscreenButton',ar?'⛶ ملء الشاشة':'⛶ FULLSCREEN');
+  setText('settingsClose',ar?'✓ تم':'✓ DONE');
+  setButtonHtml('b4',ar?'الإعدادات<small>الصوت والرسومات واللغة</small>':'SETTINGS<small>Audio, graphics & language</small>');
+  setButtonHtml('accountOpen',ar?'الحساب<small>تسجيل الدخول وحفظ السحابة</small>':'ACCOUNT<small>Sign in & cloud save</small>');
+  setButtonHtml('b1',ar?'ابدأ اللعب<small>اختر مستوى الصعوبة</small>':'START RUN<small>Choose your difficulty</small>');
+  setButtonHtml('b2',ar?'الوضع الهادئ<small>استكشف دون ضغط</small>':'ZEN MODE<small>Explore without pressure</small>');
+  setButtonHtml('b3',ar?'سوق الشق<small>تطويرات ومعدات</small>':'RIFT MARKET<small>Upgrades & gear</small>');
+  setButtonHtml('b5',ar?'السجلات<small>الإنجازات</small>':'RECORDS<small>Achievements</small>');
+  setButtonHtml('dailyOpen',ar?'المكافأة اليومية<small>استلم عملاتك كل 24 ساعة</small>':'DAILY REWARD<small>Claim your daily cores</small>');
+  setButtonHtml('missionsOpen',ar?'المهام<small>ثلاث تحديات يومية</small>':'MISSIONS<small>Daily challenges</small>');
+  setText('dailyPanelTitle',ar?'المكافأة اليومية':'DAILY REWARD');
+  setText('missionsPanelTitle',ar?'المهام اليومية':'DAILY MISSIONS');
+  setText('shopTitle',ar?'سوق الشق':'RIFT MARKET');
+  setText('achTitle',ar?'السجلات':'RECORDS');
+  setText('dailyClose',ar?'رجوع':'BACK');setText('missionsClose',ar?'رجوع':'BACK');setText('sb',ar?'رجوع':'Back');setText('ab',ar?'رجوع':'Back');
+  setText('quitTitle',ar?'هل أنت متأكد أنك تريد الخروج؟':'Are you sure you want to exit?');
+  const qp=document.querySelector('.quit-card p');if(qp)qp.textContent=ar?'سيتم فقدان العملات غير المحفوظة في جولتك الحالية.':'Your current run's unbanked coins will be discarded.';
+  setText('quitNo',ar?'لا · متابعة':'NO · CONTINUE');setText('quitYes',ar?'نعم · خروج':'YES · EXIT');
+  const accountTitle=document.querySelector('#authPanel h1');if(accountTitle)accountTitle.innerHTML=ar?'حساب <span style="color:var(--line)">اللاعب</span>':'PLAYER <span style="color:var(--line)">ACCOUNT</span>';
+  const accountHint=document.querySelector('#authPanel p:last-child');if(accountHint)accountHint.textContent=ar?'تقدمك محفوظ بشكل خاص في حسابك.':'Your progress is private to your account.';
+  const email=document.getElementById('authEmail'),password=document.getElementById('authPassword');if(email)email.placeholder=ar?'البريد الإلكتروني':'Email address';if(password)password.placeholder=ar?'كلمة المرور':'Password';
+  setText('authStatus',ar?'سجّل الدخول لحفظ تقدمك ومزامنته بين الأجهزة.':'Sign in to sync your progress across devices.');
+  setText('authLogin',ar?'تسجيل الدخول':'LOG IN');setText('authRegister',ar?'إنشاء حساب':'CREATE ACCOUNT');setText('authGoogle',ar?'المتابعة باستخدام Google':'CONTINUE WITH GOOGLE');setText('authLogout',ar?'تسجيل الخروج':'LOG OUT');setText('authClose',ar?'العودة إلى اللعبة':'← BACK TO GAME');
+  setText('settingsHint',ar?'غيّر إعدادات اللعبة':'Customize your game');
+  const diffTitle=diff&&diff.querySelector('h1');if(diffTitle)diffTitle.textContent=ar?'مستوى الصعوبة':'DIFFICULTY';
+  const qt=document.getElementById('qt');if(qt)qt.textContent=ar?'خروج':'Quit';
+  const qps=document.querySelectorAll('#difficulty button');if(qps.length){const back=qps[qps.length-1];if(back)back.textContent=ar?'رجوع':'← BACK';}
+  ['qualitySelect'].forEach(id=>{const el=document.getElementById(id);if(el)Array.from(el.options).forEach(o=>{o.textContent=ar?({'Low':'منخفض','Medium':'متوسط','High':'مرتفع'}[o.value]||o.textContent):o.value;});});
+  const lang=document.getElementById('languageSelect');if(lang)Array.from(lang.options).forEach(o=>{o.textContent=ar?({'English':'الإنجليزية','Arabic':'العربية'}[o.value]||o.textContent):({'English':'English','Arabic':'العربية'}[o.value]||o.textContent);});
+  setText('m',ar?'اركض. غيّر البُعد. انجُ.':'RUN. SHIFT. SURVIVE.');
+  const kicker=document.querySelector('.brand-kicker');if(kicker)kicker.textContent=ar?'مشروع النجاة بين الأبعاد':'DIMENSIONAL SURVIVAL PROJECT';
+  const footer=document.querySelector('.footer-tag');if(footer)footer.textContent=ar?'الإصدار 02.9 // واصل الحركة':'BUILD 02.9 // KEEP MOVING';
+  const protocol=diff&&diff.querySelector('.panel-kicker');if(protocol)protocol.textContent=ar?'اختر نمطك':'SELECT YOUR PROTOCOL';
+  const diff=document.getElementById('difficulty');if(diff){const labels=diff.querySelectorAll('button[data-diff]');[['سهل','أسهل للتعلم · تعرّف على الصدع','EASY','More forgiving · Learn the rift'],['متوسط','تحدٍ متوازن للبقاء','MEDIUM','Balanced survival challenge'],['صعب','أعداء أسرع · مكافآت أكبر','HARD','Fast enemies · High rewards']].forEach((v,i)=>{const b=labels[i];if(b)b.innerHTML=ar?v[0]+'<small>'+v[1]+'</small>':v[2]+'<small>'+v[3]+'</small>'});const ps=diff.querySelectorAll('p');if(ps[0])ps[0].textContent=ar?'كل جولة بُعد جديد. اختر مستوى المخاطرة.':'Every run is a new dimension. Choose your risk level.';}
+  setButtonHtml('b6',(ar?'العالم: ':'World: ')+tr(WORLD_NAMES[up.ws||0])+'<small>'+(ar?'تغيير البُعد':'Change dimension')+'</small>');
+}
+function openSettings(){
+  musicToggle.checked=!musicMuted;sfxToggle.checked=!sfxMuted;
+  qualitySelect.value=graphicsQuality;languageSelect.value=gameLanguage;
+  settingsPanel.classList.remove('hide');
+}
+function closeSettings(){settingsPanel.classList.add('hide')}
+const b4=document.getElementById('b4');
+b4.onclick=e=>{e.stopPropagation();openSettings()};
+document.getElementById('settingsClose').addEventListener('click',closeSettings);
+musicToggle.addEventListener('change',()=>{musicMuted=!musicToggle.checked;persistSettings();toast(musicMuted?'Music off':'Music on')});
+sfxToggle.addEventListener('change',()=>{sfxMuted=!sfxToggle.checked;persistSettings();toast(sfxMuted?'Sound effects off':'Sound effects on')});
+qualitySelect.addEventListener('change',()=>{graphicsQuality=qualitySelect.value;persistSettings();rs();toast('Graphics: '+graphicsQuality)});
+languageSelect.addEventListener('change',()=>{gameLanguage=languageSelect.value;applyLanguage();updW();if(!document.getElementById('shop').classList.contains('hide'))renderShop();if(!document.getElementById('ach').classList.contains('hide'))renderAch();if(!dailyPanel.classList.contains('hide'))openDaily();if(!missionsPanel.classList.contains('hide'))renderMissions();persistSettings()});
+document.getElementById('fullscreenButton').addEventListener('click',async()=>{
+  try{
+    if(!document.fullscreenElement){await document.documentElement.requestFullscreen();}
+    else{await document.exitFullscreen();}
+  }catch(e){toast('Fullscreen is not supported in this browser')}
+});
+applyLanguage();
+const msg=t=>{S.msg=tr(t);S.mt=1.2},cap=()=>W*.3+25;
+function turbo(){if(S.run&&S.pw>=1){S.pw=0;S.tb=up.lt?4:2.5;sn(300,.5,'sine',.08,700)}}
+function riftDash(){if(S.run&&S.dashCd<=0){S.dash=.62;S.dashCd=5;S.gap=Math.min(W*.3+25,S.gap+24);S.fl=.22;msg('RIFT DASH!');sn(420,.28,'sawtooth',.09,850);nz(.18,.045,2400)}}
+function pulse(){if(!S.run||S.pulseCd>0)return;S.pulseCd=12;S.gap=Math.min(W*.3+25,S.gap+95);S.stun=Math.max(S.stun,2.1);S.arrows=S.arrows.filter(a=>Math.abs(a.x-S.x)>420);S.sp=S.sp.filter(x=>Math.abs(x-S.x)>360);if(S.boss)hurt(1);S.fl=.35;msg('RIFT PULSE!');sn(180,.38,'sawtooth',.1,900);nz(.22,.06,1800);const p=document.getElementById('pulse');p.textContent='PULSE 12s';}
+function slow(){if(S.run&&up.sl&&S.sn>0){S.sn--;S.sl=3;msg('SLOW TIME');sn(500,.5,'sine',.07,-380)}}
+function fire(){if(S.run&&up.fb&&S.fb>0&&!S.zen){S.fb--;S.gap=cap();S.stun=3;S.fl=.3;msg('FIREBALL!');if(S.boss)hurt(3*(up.bs?1.5:1));sn(150,.4,'sawtooth',.09,500)}}
+tbb.onclick=e=>{e.stopPropagation();turbo()};document.getElementById('rd').onclick=e=>{e.stopPropagation();riftDash()};document.getElementById('pulse').onclick=e=>{e.stopPropagation();pulse()};document.getElementById('bs').onclick=e=>{e.stopPropagation();slow()};document.getElementById('bf').onclick=e=>{e.stopPropagation();fire()};
+addEventListener('keydown',e=>{if(quitConfirmOpen){if(e.code==='Escape'||e.code==='KeyN')closeQuitConfirm();else if(e.code==='Enter'||e.code==='KeyY')confirmQuitRun();e.preventDefault();return}if(e.code==='KeyT')turbo();if(e.code==='KeyS')slow();if(e.code==='KeyF')fire();if(e.code==='KeyD')riftDash();if(e.code==='KeyE')pulse()});
+function over(q){if(!S.run)return;unlock('first');if(S.x>=5000)unlock('distance');if(S.x>=20000)unlock('distance2');if(S.coins>=100)unlock('coins');S.run=false;S.boss=null;tbb.style.display='none';document.getElementById('qt').style.display='none';document.getElementById('sk').style.display='none';document.getElementById('rd').style.display='none';document.getElementById('pulse').style.display='none';document.getElementById('health').style.display='none';sn(220,.7,'sawtooth',.1,-180);const d=Math.floor(S.x/50)+S.coins*10;if(bank>=500)unlock('rich');
+ try{if(d>best){best=d;localStorage.setItem('nv_best',d)}}catch(e){if(d>best)best=d}
+ document.getElementById('t').textContent=tr(q||'Run ended');
+ if(!S.zen)bank+=S.coins;if(!S.zen){ensureMissionState();let missionReward=0;missionDefs.forEach((mm,i)=>{const task=missionState.tasks[i];const value=mm.metric==='coins'?S.coins:mm.metric==='distance'?Math.floor(S.x/50):Math.floor(S.tm);task.progress=Math.max(task.progress,Math.min(value,mm.goal));if(!task.done&&value>=mm.goal){task.done=1;missionReward+=mm.reward;}});if(missionReward){bank+=missionReward;toast('MISSIONS COMPLETE +'+missionReward+' CORES!')}try{localStorage.setItem('nv_missions',JSON.stringify(missionState))}catch(e){}if(missionState.tasks.every(t=>t.done))unlock('daily')}if(bank>=500)unlock('rich');let ex='';if(!S.zen&&S.coins>=DT&&!dq.done){dq.done=1;bank+=50;unlock('daily');ex=' · Daily +50!'}lb.push(d);lb.sort((a,b)=>b-a);lb=lb.slice(0,5);try{localStorage.setItem('nv_lb',JSON.stringify(lb));localStorage.setItem('nv_dq',JSON.stringify(dq))}catch(e){}save();document.getElementById('m').textContent=gameLanguage==='Arabic'?'النتيجة '+d+' · أفضل نتيجة '+best+' · تم حفظ '+S.coins+' عملة'+ex:'Score '+d+' · Best '+best+' · +'+S.coins+' coins banked'+ex;updW();
+ document.getElementById('b1').innerHTML='<span class="btn-icon">↻</span><span>'+(gameLanguage==='Arabic'?'العب مجدداً<small>ادخل الصدع مرة أخرى</small>':'RUN AGAIN<small>Enter the rift once more</small>')+'</span>';ov.classList.remove('hide')}
+function step(dt){
+ const s=S,sl=ds(s.x),n=sl/Math.sqrt(1+sl*sl),wc=WC[wi(s)],cp=up.character||'base',jm=cp==='char4'?1.12:1;
+ s.ht=hold?s.ht+dt:0;s.vy+=1400*wc.g*dt*(hold&&s.ht>.25?3:1);s.y+=s.vy*dt;s.jb-=dt;s.cy-=dt;
+ let gnd=gy(s.x);
+ if(s.y>=gnd-14){s.y=gnd-14;s.vy=sl*s.v;s.cy=.1;s.aj=up.tj?2:1;if(s.rot>6.2){const b=3*(up.x2?2:1)*(cp==='char5'?2:1);s.coins+=b;msg('FLIP +'+b);unlock('flip');sn(900,.15,'triangle',.07,500)}s.rot=0;
+  s.v+=n*1000*dt;if(hold&&sl>0)s.v+=n*1600*dt;s.v-=(cp==='char2'?.07:wc.fr)*s.v*dt}
+ else{s.v-=.02*s.v*dt;if(hold&&s.ht>.25)s.rot+=dt*10}
+ if(s.jb>0&&s.cy>0){s.vy=-680*jm;s.jb=0;s.cy=0;sn(420,.12,'square',.05,260)}
+ else if(s.jb>0&&s.aj>0){s.vy=-620*jm;s.jb=0;s.aj--;sn(600,.12,'square',.05,300);for(let i=0;i<8;i++)s.fx.push({x:s.x,y:s.y,a:Math.random()*6.28,t:.4})}
+ s.v+=(s.v<260?30:0)*dt;if(s.zen&&s.v<200)s.v+=200*dt;
+ s.v=Math.min(s.v,1000);s.x+=s.v*dt*(s.dash>0?1.75:1);
+ s.tm+=dt;s.dash=Math.max(0,s.dash-dt);s.dashCd=Math.max(0,s.dashCd-dt);s.pulseCd=Math.max(0,s.pulseCd-dt);if(s.tm>180&&!s.zen)unlock('survive');const lv=Math.floor(s.x/5000)+1,et=enemyType(lv),enemy=ENEMIES[et];
+  const voltBurst=et===2&&(s.tm%5)<.8?1.55:1;
+  const frostDrag=et===1&&s.gap<150?.88:1;
+  s.enemyType=et;
+  const progression=1+Math.min(.65,lv*.025);const mv=s.stun>0?0:Math.min(820,(240+s.tm*2+lv*12)*wc.mon*enemy.speed*voltBurst*DIFF[currentDifficulty].speed*progression);
+  if(frostDrag<1)s.v=Math.max(180,s.v*Math.pow(frostDrag,dt*60));s.stun-=dt;s.fl-=dt;s.mt-=dt;s.ct-=dt;if(s.ct<=0)s.cb=0;if(lv!==s.lv){s.lv=lv;if((lv-1)%3===0&&!s.zen)msg('ENEMY: '+ENEMIES[enemyType(lv)].name);if(lv%5===0){if(!s.zen){unlock('boss');if(!s.boss)startBoss(lv)}}else msg('LEVEL '+lv);sn(80,.6,'sawtooth',.12,-30)}if(s.tb>0){s.tb-=dt;s.v=Math.max(s.v,700);s.gap=Math.min(W*.3+25,s.gap+150*dt)}const dashFactor=s.dash>0?1.75:1;s.gap=Math.min(W*.3+25,s.gap+(s.v*dashFactor-mv)*dt);if(!s.zen&&!s.boss&&s.tb<=0&&s.gap<28){if(s.sh>0){s.sh--;s.gap=cap();s.tb=1;msg('SHIELD!')}else if(up.lf&&!s.lf){s.lf=1;s.gap=cap();s.tb=2;msg('SECOND LIFE!')}else damage(26,'MONSTER SMASH!')}
+ if(!s.zen){s.low=s.v<75?s.low+dt:0;if(s.low>DIFF[currentDifficulty].lowTime)over()}
+ while(s.nextC<s.x+W){const k=5,sp=55,b=s.nextC,lift=60+Math.random()*70;
+  for(let i=0;i<k;i++){const x=b+i*sp;s.coinsList.push({x,y:gy(x)-lift-30*Math.sin(i/(k-1)*Math.PI)})}
+  s.nextC=b+k*sp+(250+Math.random()*350)*wc.co}
+ while(s.nextS<s.x+W){s.sp.push(s.nextS);s.nextS+=(Math.max(300,1300-lv*95)*DIFF[currentDifficulty].spawn+Math.random()*600)*wc.sp}
+ while(s.nextG<s.x+W){s.gt.push({x:s.nextG});s.nextG+=1500+Math.random()*1200}
+ while(s.nextA<s.x+W){const ax=s.nextA;s.arrows.push({x:ax,y:gy(ax)-70-Math.random()*95,v:(260+lv*8)*DIFF[currentDifficulty].speed});s.nextA+=(Math.max(520,1900-lv*105)*DIFF[currentDifficulty].spawn)+Math.random()*650}
+ // Burrower traps: a warning crack appears before the creature bursts from underground.
+ while(s.nextB<s.x+W){const bx=s.nextB;s.burrows.push({x:bx,state:0,t:0,hit:false});s.nextB+=(currentDifficulty==='hard'?1900:currentDifficulty==='normal'?2450:3300)+Math.random()*900}
+ // New trap waves: laser gates and charged floor plates.
+ while(s.nextL<s.x+W){s.lasers.push({x:s.nextL,state:0,t:0,hit:false});s.nextL+=(currentDifficulty==='hard'?2100:currentDifficulty==='normal'?2850:3700)+Math.random()*900}
+ while(s.nextE<s.x+W){s.electric.push({x:s.nextE,state:0,t:0,hit:false});s.nextE+=(currentDifficulty==='hard'?2300:currentDifficulty==='normal'?3100:4100)+Math.random()*1000}
+ const bx=s.x;
+ s.coinsList=s.coinsList.filter(c=>{if(c.x<s.x-W)return false;
+  if(up.mg){const dx=s.x-c.x,dy=s.y-c.y,dd=Math.hypot(dx,dy)||1;if(dd<170){c.x+=dx/dd*520*dt;c.y+=dy/dd*520*dt}}
+  if(Math.hypot(c.x-bx,c.y-s.y)<34){s.cb++;s.ct=1.5;if(s.cb>=18)unlock('combo');const val=(up.x2?2:1)*Math.min(4,1+Math.floor(s.cb/6));s.coins+=val;sn(700+Math.min(s.cb,14)*50,.08,'triangle',.07);s.pw=Math.min(1,s.pw+(up.tc?.2:.1)*(cp==='char1'?1.5:1));s.gap=Math.min(W*.3+25,s.gap+10);for(let i=0;i<6;i++)s.fx.push({x:c.x,y:c.y,a:Math.random()*6.28,t:.4});return false}return true});
+ s.inv-=dt;
+ s.arrows=s.arrows.filter(a=>{a.x-=a.v*dt;if(a.x<s.x-W)return false;if(s.inv<=0&&s.tb<=0&&Math.abs(a.x-s.x)<24&&Math.abs(a.y-s.y)<25){damage(7,'ARROW HIT!');return false}return true});
+ s.sp=s.sp.filter(x=>{if(x<s.x-W)return false;if(s.inv<=0&&s.tb<=0&&Math.abs(x-s.x)<18&&s.y>gy(x)-36){damage(17,'RED SPIKES!');s.v*=(cp==='char3'||up.ts)?.9:.82;s.gap=Math.max(0,s.gap-18);s.inv=Math.max(s.inv,.9);msg('OUCH!');sn(110,.25,'sawtooth',.1,-60)}return true});
+ s.burrows=s.burrows.filter(b=>{if(b.x<s.x-W)return false;const dx=b.x-s.x;if(b.state===0&&dx<245){b.state=1;b.t=0;msg('⚠ GROUND MOVING!');sn(95,.22,'sawtooth',.07,-100)}if(b.state===1){b.t+=dt;if(b.t>.72){b.state=2;b.t=0;sn(75,.28,'sawtooth',.1,-80)}}else if(b.state===2){b.t+=dt;if(!b.hit&&Math.abs(dx)<48&&s.inv<=0&&s.tb<=0&&s.y>gy(s.x)-75){b.hit=true;damage(24,'BURROWER ATTACK!');s.gap=Math.max(0,s.gap-38);s.v*=.78;msg('THE GROUND MONSTER HIT!')}if(b.t>1.05){b.state=3;b.t=0}}else if(b.state===3){b.t+=dt;if(b.t>1.2)return false}return true});
+ s.lasers=s.lasers.filter(h=>{if(h.x<s.x-W)return false;const dx=h.x-s.x;if(h.state===0&&dx<260){h.state=1;h.t=0;msg('⚠ LASER CHARGING!');sn(170,.18,'square',.06,400)}else if(h.state===1){h.t+=dt;if(h.t>.85){h.state=2;h.t=0;sn(240,.2,'sawtooth',.08,-300)}}else if(h.state===2){h.t+=dt;if(!h.hit&&Math.abs(dx)<24&&s.inv<=0&&s.tb<=0&&s.y>gy(s.x)-150&&s.y<gy(s.x)-18){h.hit=true;damage(16,'LASER GATE!');s.gap=Math.max(0,s.gap-22)}if(h.t>1.0){h.state=3;h.t=0}}else if(h.state===3){h.t+=dt;if(h.t>1)return false}return true});
+ s.electric=s.electric.filter(h=>{if(h.x<s.x-W)return false;const dx=h.x-s.x;if(h.state===0&&dx<230){h.state=1;h.t=0;msg('⚠ FLOOR CHARGING!');sn(110,.2,'square',.06,250)}else if(h.state===1){h.t+=dt;if(h.t>.9){h.state=2;h.t=0}}else if(h.state===2){h.t+=dt;if(!h.hit&&Math.abs(dx)<38&&s.inv<=0&&s.tb<=0&&s.y>gy(s.x)-48){h.hit=true;damage(13,'ELECTRIC FLOOR!');s.v*=.88}if(h.t>1.15){h.state=3;h.t=0}}else if(h.state===3){h.t+=dt;if(h.t>1)return false}return true});
+ s.gt=s.gt.filter(o=>{if(o.x<s.x-W)return false;if(Math.abs(o.x-s.x)<14&&Math.abs(s.y-(gy(o.x)-110))<55){const b=5*(up.x2?2:1)*(cp==='char5'?2:1);s.coins+=b;msg('GATE +'+b);sn(1000,.2,'triangle',.07,600);return false}return true});
+ if(s.boss){const b=s.boss,bp=BP[b.world];b.t+=dt;b.fl-=dt;b.cd-=dt;if(s.tb>0)hurt(dt*1.5);
+  if(s.boss&&b.cd<=0){b.cd=bp.rate*(1-Math.min(.4,b.tier*.05));for(let k=0;k<bp.n;k++)s.pj.push({x:s.x+W*.52,y:s.y+(k-(bp.n-1)/2)*60+(Math.random()-.5)*40,vx:bp.spd,wv:bp.wave});sn(130,.3,'sawtooth',.08,-60)}
+  while(s.boss&&s.nextO<s.x+W){s.orbs.push({x:s.nextO,y:gy(s.nextO)-80-Math.random()*70});s.nextO+=(up.lo?420:620)+Math.random()*300}
+  s.pj=s.pj.filter(p=>{p.x-=p.vx*dt;if(p.wv)p.y+=Math.sin(s.tm*7+p.x*.01)*90*dt;if(p.x<s.x-W)return false;if(s.inv<=0&&Math.abs(p.x-s.x)<20&&Math.abs(p.y-s.y)<22){damage(10,'BOSS PROJECTILE!');s.v*=.6;s.gap=Math.max(0,s.gap-60);msg('HIT!');sn(100,.3,'sawtooth',.1,-50);return false}return true});
+  s.orbs=s.orbs.filter(o=>{if(o.x<s.x-W)return false;if(s.boss&&Math.hypot(o.x-s.x,o.y-s.y)<32){hurt(up.bs?1.5:1);return false}return true})}
+ s.trail.push({x:s.x,y:s.y});if(s.trail.length>26)s.trail.shift();
+ const w=wi(s);if(w!==s.wl){const first=s.wl<0;s.wl=w;if(!first)msg(WORLD_NAMES[w]+': '+WDESC[w]);if(!up.wu[w]){up.wu[w]=1;save();if(up.wu.every(Boolean))unlock('worlds')}}
+ s.fx.forEach(f=>f.t-=dt);s.fx=s.fx.filter(f=>f.t>0);
+ if(!s.run)return;document.getElementById('rd').style.display='block';const rdb=document.getElementById('rd');rdb.disabled=s.dashCd>0;rdb.textContent=gameLanguage==='Arabic'?(s.dash>0?'اندفاع!':(s.dashCd>0?'اندفاع '+s.dashCd.toFixed(1)+'ث':'اندفاع الصدع')):(s.dash>0?'DASHING!':(s.dashCd>0?'DASH '+s.dashCd.toFixed(1)+'s':'RIFT DASH'));const pulseButton=document.getElementById('pulse');pulseButton.style.display='block';pulseButton.disabled=s.pulseCd>0;pulseButton.textContent=gameLanguage==='Arabic'?(s.pulseCd>0?'نبضة '+s.pulseCd.toFixed(1)+'ث':'النبضة جاهزة'):(s.pulseCd>0?'PULSE '+s.pulseCd.toFixed(1)+'s':'PULSE READY');document.getElementById('qt').style.display='block';sc.textContent=Math.floor(s.x/50)+(gameLanguage==='Arabic'?' م':' m');document.getElementById('lv').textContent=(gameLanguage==='Arabic'?'مستوى ':'LV ')+(Math.floor(s.x/5000)+1);co.textContent='● '+s.coins+(s.cb>=6?' ×'+Math.min(4,1+Math.floor(s.cb/6)):'');tbb.style.display='block';document.getElementById('sk').style.display='flex';const bS=document.getElementById('bs'),bF=document.getElementById('bf');bS.style.display=up.sl?'block':'none';bS.disabled=s.sn<1;bF.style.display=up.fb&&!s.zen?'block':'none';bF.disabled=s.fb<1;bF.textContent=(gameLanguage==='Arabic'?'نار ×':'Fire ×')+s.fb;tbb.disabled=s.pw<1&&s.tb<=0;tbb.textContent=gameLanguage==='Arabic'?(s.tb>0?'توربو!':(s.pw>=1?'توربو':'توربو '+Math.floor(s.pw*100)+'٪')):(s.tb>0?'TURBO!':(s.pw>=1?'TURBO':'Turbo '+Math.floor(s.pw*100)+'%'))}
+function draw(){
+ const s=S,cx=s.x-W*.3,z=wi(s),[lc,bl]=cols(performance.now()/1000),gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,Z[z][0]);gr.addColorStop(1,Z[z][1]);
+ g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.strokeStyle=Z[z][2];g.lineWidth=1;
+ for(let i=-1;i<W/90+2;i++){const x=i*90-(cx*.25)%90;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
+ bgfx(z,cx,s);
+ g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+6;x+=6)g.lineTo(x,gy(cx+x));g.lineTo(W+6,H);
+ const f=g.createLinearGradient(0,H*.4,0,H);f.addColorStop(0,'rgba(34,240,255,.28)');f.addColorStop(1,'rgba(34,240,255,0)');g.fillStyle=f;g.fill();
+ g.beginPath();for(let x=0;x<=W+6;x+=6){const y=gy(cx+x);x?g.lineTo(x,y):g.moveTo(x,y)}
+ g.shadowColor=lc;g.shadowBlur=18;g.strokeStyle=lc;g.lineWidth=3.5;g.stroke();
+ if(!s.zen&&!s.boss){const boss=false,an=Math.min(1,Math.floor(s.x/5000)/7),mx=s.x-s.gap-cx,my=gy(s.x-s.gap)-34+Math.sin(s.tm*(10+an*14))*(5+an*4),r=(boss?58:34)+an*14;
+ const et=ENEMIES[s.enemyType||0];
+  g.shadowColor=et.color;g.shadowBlur=30+an*30;g.fillStyle=s.stun>0?'#9bd':et.color;
+ g.beginPath();for(let i=0;i<12;i++){const a=i/12*6.283+s.tm*2,rr=i%2?r:r+13+an*10;g.lineTo(mx+Math.cos(a)*rr,my+Math.sin(a)*rr)}g.closePath();g.fill();
+ g.shadowBlur=0;g.fillStyle='#fff';g.beginPath();g.arc(mx+10,my-8,8,0,6.28);g.arc(mx+26,my-8,8,0,6.28);g.fill();
+ g.fillStyle='#200';g.beginPath();g.arc(mx+13,my-8,4,0,6.28);g.arc(mx+29,my-8,4,0,6.28);g.fill();g.fillRect(mx+4,my+10,30,6);
+  if((s.enemyType||0)===1){g.strokeStyle='#d9fbff';g.lineWidth=3;g.beginPath();g.moveTo(mx+2,my-26);g.lineTo(mx+12,my-39);g.lineTo(mx+18,my-25);g.moveTo(mx+24,my-25);g.lineTo(mx+34,my-39);g.lineTo(mx+38,my-24);g.stroke()}
+  else if((s.enemyType||0)===2){g.strokeStyle='#e8d9ff';g.lineWidth=3;g.beginPath();g.arc(mx+18,my,27+Math.sin(s.tm*12)*4,0,6.28);g.stroke();g.fillStyle='#fff';g.fillRect(mx+3,my-20,5,5);g.fillRect(mx+29,my-20,5,5)}
+  else if((s.enemyType||0)===3){g.fillStyle='#ffe0a3';g.fillRect(mx-2,my-34,10,15);g.fillRect(mx+27,my-34,10,15);g.fillStyle='#3a2415';g.fillRect(mx+5,my+14,28,8)}
+  else {g.fillStyle='#ffb0bd';g.fillRect(mx+4,my-29,7,5);g.fillRect(mx+27,my-29,7,5)}
+ g.strokeStyle='#200';g.lineWidth=4;g.beginPath();g.moveTo(mx+1,my-21-an*3);g.lineTo(mx+18,my-14);g.moveTo(mx+35,my-21-an*3);g.lineTo(mx+20,my-14);g.stroke();
+ if(boss){g.fillStyle='#fff';g.beginPath();g.arc(mx+18,my-6,18,0,6.28);g.fill();g.fillStyle='#d00';g.beginPath();g.arc(mx+24,my-6,8,0,6.28);g.fill()}
+ if(s.fl>0){g.strokeStyle='#ff9d00';g.lineWidth=8;g.beginPath();g.moveTo(W*.3,s.y);g.lineTo(mx,my);g.stroke()}
+ if(s.gap<150){g.fillStyle='rgba(255,30,60,'+(.35*(1-s.gap/150))+')';g.fillRect(0,0,W,H)}}
+ drawBoss(s,cx);
+ g.shadowColor='#ff3030';g.fillStyle='#ff2a4d';g.shadowBlur=14;
+ s.sp.forEach(x=>{const sx=x-cx,y=gy(x);g.beginPath();g.moveTo(sx-14,y+2);g.lineTo(sx,y-30);g.lineTo(sx+14,y+2);g.fill()});
+ // Red warning fissure and the underground monster's timed emergence.
+ s.burrows.forEach(b=>{const x=b.x-cx,y=gy(b.x);if(b.state===0||b.state===1){g.save();g.strokeStyle='#ff334f';g.lineWidth=3;g.shadowColor='#ff163d';g.shadowBlur=18;g.beginPath();g.moveTo(x-24,y+1);g.lineTo(x-10,y-5);g.lineTo(x,y+2);g.lineTo(x+12,y-6);g.lineTo(x+25,y+1);g.stroke();g.restore()}if(b.state===2){const rise=Math.min(1,b.t/.18),bob=Math.sin(b.t*22)*3;g.save();g.shadowColor='#ff173d';g.shadowBlur=24;g.fillStyle='#8b102d';g.beginPath();g.ellipse(x,y-13-38*rise+bob,25,30,0,0,6.28);g.fill();g.fillStyle='#ff405d';g.beginPath();g.moveTo(x-19,y-26-38*rise);g.lineTo(x-9,y-48-38*rise);g.lineTo(x-2,y-26-38*rise);g.lineTo(x+9,y-49-38*rise);g.lineTo(x+19,y-25-38*rise);g.closePath();g.fill();g.fillStyle='#fff';g.fillRect(x-10,y-20-38*rise,5,5);g.fillRect(x+6,y-20-38*rise,5,5);g.restore()}});
+ s.lasers.forEach(h=>{const x=h.x-cx,y=gy(h.x);g.save();g.shadowColor='#ff3dff';g.shadowBlur=20;if(h.state<2){g.strokeStyle=h.state===1?'#ffb8ff':'#a84cff';g.lineWidth=3;g.setLineDash([7,6]);g.beginPath();g.moveTo(x,y-145);g.lineTo(x,y-8);g.stroke();g.setLineDash([])}else if(h.state===2){g.strokeStyle='#ff3dff';g.lineWidth=9;g.beginPath();g.moveTo(x,y-145);g.lineTo(x,y-8);g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}g.restore()});
+ s.electric.forEach(h=>{const x=h.x-cx,y=gy(h.x);g.save();g.shadowColor='#4deaff';g.shadowBlur=18;g.fillStyle=h.state===2?'rgba(30,220,255,.65)':'rgba(30,150,255,.22)';g.fillRect(x-32,y-5,64,8);g.strokeStyle='#8ff7ff';g.lineWidth=3;g.beginPath();g.moveTo(x-22,y-7);g.lineTo(x-10,y-24);g.lineTo(x,y-6);g.lineTo(x+10,y-23);g.lineTo(x+23,y-7);g.stroke();g.restore()});
+ g.shadowColor='#ff9b4d';g.shadowBlur=14;g.fillStyle='#ff9b4d';s.arrows.forEach(a=>{const x=a.x-cx;g.beginPath();g.moveTo(x-18,a.y-5);g.lineTo(x+7,a.y-5);g.lineTo(x+7,a.y-13);g.lineTo(x+22,a.y);g.lineTo(x+7,a.y+13);g.lineTo(x+7,a.y+5);g.lineTo(x-18,a.y+5);g.closePath();g.fill()});
+ g.strokeStyle='#22f0ff';g.lineWidth=3;s.gt.forEach(o=>{g.beginPath();g.ellipse(o.x-cx,gy(o.x)-110,10,50,0,0,6.28);g.stroke()});
+ g.shadowColor='#ffe14d';g.fillStyle='#ffe14d';g.shadowBlur=14;
+ s.coinsList.forEach(c=>{g.beginPath();g.arc(c.x-cx,c.y,8,0,6.28);g.fill()});
+ s.fx.forEach(p=>{g.beginPath();g.arc(p.x-cx+Math.cos(p.a)*(.4-p.t)*120,p.y+Math.sin(p.a)*(.4-p.t)*120,3,0,6.28);g.fill()});
+ const bc=s.dash>0?'#a98bff':(s.tb>0?'#ffe14d':bl);g.shadowColor=bc;g.fillStyle=bc;
+ s.trail.forEach((t,i)=>{g.globalAlpha=i/s.trail.length*.5;g.beginPath();g.arc(t.x-cx,t.y,14*i/s.trail.length,0,6.28);g.fill()});
+ g.globalAlpha=1;g.shadowBlur=s.dash>0?42:24;if(s.inv>0&&Math.floor(s.tm*18)%2===0)g.globalAlpha=.35;if(s.dash>0){g.strokeStyle='#a98bff';g.lineWidth=4;g.beginPath();g.arc(W*.3,s.y,25+Math.sin(s.tm*35)*4,0,6.28);g.stroke();g.globalAlpha=.45;g.fillStyle='#a98bff';g.fillRect(0,0,W,H);g.globalAlpha=1;}
+  const character=up.character||'base';
+  if(character==='char1'){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(W*.3,s.y,18,0,6.28);g.stroke();g.beginPath();g.arc(W*.3,s.y,14,0,6.28);g.fill()}
+  else if(character==='char2'){g.beginPath();g.moveTo(W*.3-20,s.y);g.lineTo(W*.3-42,s.y-7);g.lineTo(W*.3-25,s.y+7);g.closePath();g.fill();g.beginPath();g.arc(W*.3,s.y,14,0,6.28);g.fill()}
+  else if(character==='char3'){g.fillStyle='#090616';g.beginPath();g.arc(W*.3,s.y,14,0,6.28);g.fill();g.strokeStyle=bc;g.lineWidth=3;g.beginPath();g.arc(W*.3,s.y,16,0,6.28);g.stroke()}
+  else if(character==='char4'){g.beginPath();for(let i=0;i<10;i++){const a=i/10*6.283+s.tm*2,rr=i%2?9:19;g.lineTo(W*.3+Math.cos(a)*rr,s.y+Math.sin(a)*rr)}g.closePath();g.fill()}
+  else if(character==='char5'){g.globalAlpha=.4;g.fillRect(W*.3-12+Math.sin(s.tm*30)*4,s.y-12,24,24);g.globalAlpha=1;g.fillRect(W*.3-13,s.y-13,26,26)}
+  else if(character==='char6'){g.beginPath();for(let i=0;i<6;i++){const a=i/6*6.283+.5;g.lineTo(W*.3+Math.cos(a)*17,s.y+Math.sin(a)*17)}g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}
+  else {g.beginPath();g.arc(W*.3,s.y,14,0,6.28);g.fill()}
+ if(s.sh>0){g.strokeStyle='#22f0ff';g.lineWidth=2.5;g.beginPath();g.arc(W*.3,s.y,23,0,6.28);g.stroke()}
+ g.globalAlpha=1;g.fillStyle='#fff';g.shadowBlur=0;g.beginPath();g.arc(W*.3+Math.cos(s.rot-2.2)*5,s.y+Math.sin(s.rot-2.2)*5,4,0,6.28);g.fill();
+ if(s.sl>0){g.fillStyle='rgba(60,120,255,.14)';g.fillRect(0,0,W,H)}
+ if(s.mt>0){g.globalAlpha=Math.min(1,s.mt);g.fillStyle='#fff';g.shadowColor=lc;g.shadowBlur=16;g.font='800 26px Orbitron,system-ui,sans-serif';g.textAlign='center';g.fillText(s.msg,W/2,H*.3);g.globalAlpha=1}}
+let last=performance.now();
+function loop(t){const dt=Math.max(0,Math.min(.033,(t-last)/1000));last=t;
+ if(!quitConfirmOpen){if(S.run){if(S.sl>0)S.sl-=dt;step(dt*(S.sl>0?.45:1))}else S.x+=60*dt,S.y=gy(S.x)-14}draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
